@@ -158,7 +158,9 @@ header. `CryptoStuff.CoinGecko` consumes five endpoints: `simple/price`,
 `interval=daily`. Its answer ends with a point for the current moment, on
 today's date, so a chart keeps the first point of each date: today's midnight
 point, when the answer has one, wins over the current moment's, and every
-date appears once.
+date appears once. The demo plan serves 365 days of history and refuses more
+with `401`, so a query for more fails with `UpstreamUnavailable`, its detail
+saying so, with no call made.
 
 `CryptoStuff.CoinMarketCap`'s client talks to CoinMarketCap's API at
 `https://pro-api.coinmarketcap.com`, sending its key as the
@@ -285,8 +287,9 @@ CoinGecko's in these ways:
 - **Market chart.** `quotes/historical` takes CoinMarketCap's numeric id, so
   one `quotes/latest` call in USD looks it up first. The history runs back
   the requested days from now with one point a day, at midnight UTC, as
-  CoinGecko's does. Basic serves 365 days of history,
-  so a query for more fails with `UpstreamUnavailable`, with no call made.
+  CoinGecko's does. Basic serves 365 days of history, as CoinGecko's demo
+  plan does, so a query for more fails with `UpstreamUnavailable`, its detail
+  saying so, with no call made.
 - **Coin detail.** A coin query names no currency, and each currency costs a
   call, so the market data holds a snapshot in each of
   `CoinMarketCapServiceOptions.DetailCurrencies` alone, `usd` by default,
@@ -310,7 +313,7 @@ the selected market data provider cannot serve, at all or for the request:
 | `NotFound` | The requested resource does not exist | CoinGecko returned `404`; CoinMarketCap's answer lacks the coin or token asked for, or it rejected the coins' slugs or the token's address; or no persisted record has that id |
 | `RateLimited` | The market data provider's rate limit was exceeded | CoinGecko or CoinMarketCap returned `429` |
 | `RequestTimedOut` | The request to the market data provider did not complete in time | The request timed out |
-| `UpstreamUnavailable` | The market data provider failed for any other reason | Any other non-success response, or no response at all (a refused connection, a DNS or TLS failure, a dropped connection); also a CoinMarketCap market chart for more days than its Basic plan serves, refused before any request |
+| `UpstreamUnavailable` | The market data provider failed for any other reason | Any other non-success response, or no response at all (a refused connection, a DNS or TLS failure, a dropped connection); also a market chart for more days than the provider's plan serves (365 for CoinGecko's demo plan and CoinMarketCap's Basic), refused before any request, with a detail saying so |
 | `Conflict` | The write conflicts with stored state | A duplicate name, or a lost concurrency race |
 | `RuleViolated` | The request breaks a domain rule | For example a write that would oversell or name an unknown coin, or a valuation with an amount too large to compute |
 | `PreconditionFailed` | The stored version no longer matches what the caller expected | A stale `If-Match` |

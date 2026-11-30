@@ -5,6 +5,8 @@ namespace CryptoStuff.CoinGecko;
 /// <summary>The default <see cref="ICryptocurrencyService"/>, backed by an <see cref="ICoinGeckoClient"/>.</summary>
 public sealed class CryptocurrencyService(ICoinGeckoClient client) : ICryptocurrencyService
 {
+    private const int DemoPlanHistoryDays = 365;
+
     /// <inheritdoc />
     public async Task<ServiceResult<CoinPriceView>> GetPricesAsync(CoinPriceQuery query, CancellationToken cancellationToken)
     {
@@ -37,8 +39,22 @@ public sealed class CryptocurrencyService(ICoinGeckoClient client) : ICryptocurr
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// <see cref="CoinGeckoClientOptions"/> always sends a demo key, and the
+    /// demo plan serves at most 365 days of history, refusing more with `401`,
+    /// so a longer query fails with
+    /// <see cref="ServiceErrorCode.UpstreamUnavailable"/>, as that refusal
+    /// would, but with a detail saying why, and no call is made.
+    /// </remarks>
     public async Task<ServiceResult<CoinMarketChartView>> GetMarketChartAsync(CoinMarketChartQuery query, CancellationToken cancellationToken)
     {
+        if (query.Days > DemoPlanHistoryDays)
+        {
+            return ServiceResult<CoinMarketChartView>.Failure(
+                ServiceErrorCode.UpstreamUnavailable,
+                $"CoinGecko's demo plan serves at most {DemoPlanHistoryDays} days of history.");
+        }
+
         var response = await client.GetMarketChartAsync(query.CoinId, query.VsCurrency, query.Days, cancellationToken);
         return ToServiceResult(response, CoinMarketChartMapper.ToView);
     }

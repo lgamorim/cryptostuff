@@ -367,6 +367,36 @@ public class CryptocurrencyServiceTests
     }
 
     [Fact]
+    public async Task Should_AskForAFullYear_When_DaysAreExactlyTheDemoPlansLimit()
+    {
+        var chart = new CoinGeckoMarketChart { Prices = [], MarketCaps = [], TotalVolumes = [] };
+        var client = new FakeCoinGeckoClient(CoinGeckoResponse<CoinGeckoMarketChart>.Success(chart, HttpStatusCode.OK));
+        var service = new CryptocurrencyService(client);
+        var query = new CoinMarketChartQuery { CoinId = "bitcoin", VsCurrency = "usd", Days = 365 };
+
+        var result = await service.GetMarketChartAsync(query, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        client.CapturedRequestUri.Should().Contain("days=365");
+    }
+
+    [Fact]
+    public async Task Should_FailAsAPlanRefusalWithNoCall_When_DaysExceedTheDemoPlansYearOfHistory()
+    {
+        var chart = new CoinGeckoMarketChart { Prices = [], MarketCaps = [], TotalVolumes = [] };
+        var client = new FakeCoinGeckoClient(CoinGeckoResponse<CoinGeckoMarketChart>.Success(chart, HttpStatusCode.OK));
+        var service = new CryptocurrencyService(client);
+        var query = new CoinMarketChartQuery { CoinId = "bitcoin", VsCurrency = "usd", Days = 366 };
+
+        var result = await service.GetMarketChartAsync(query, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be(ServiceErrorCode.UpstreamUnavailable);
+        result.ErrorDetail.Should().Be("CoinGecko's demo plan serves at most 365 days of history.");
+        client.CapturedRequestUri.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Should_ReturnMappedFailure_When_GetMarketChartAsyncResponseIsUnsuccessful()
     {
         var client = new FakeCoinGeckoClient(CoinGeckoResponse<CoinGeckoMarketChart>.Timeout());
