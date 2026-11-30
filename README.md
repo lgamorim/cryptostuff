@@ -298,7 +298,7 @@ CoinGecko's in these ways:
 request to the market data provider, whether it got a failure response or no response at all,
 maps to one of the first four codes; the next three are for requests on the
 application's own stored data, mostly writes; and the last is for an operation
-the selected market data provider cannot serve at all:
+the selected market data provider cannot serve, at all or for the request:
 
 | Code | Meaning | Condition |
 |---|---|---|
@@ -309,7 +309,7 @@ the selected market data provider cannot serve at all:
 | `Conflict` | The write conflicts with stored state | A duplicate name, or a lost concurrency race |
 | `RuleViolated` | The request breaks a domain rule | For example a write that would oversell or name an unknown coin, or a valuation with an amount too large to compute |
 | `PreconditionFailed` | The stored version no longer matches what the caller expected | A stale `If-Match` |
-| `Unsupported` | The selected market data provider cannot serve the operation | Developer data asked of CoinMarketCap, which has none, with a detail naming it. CoinGecko serves every operation |
+| `Unsupported` | The selected market data provider cannot serve the operation | Developer data asked of CoinMarketCap, which has none, or of CoinGecko when its answer for the coin and date has none, as its answers no longer include it; the detail names the provider |
 
 A failure may also carry a detail message. When it does, the API returns it as
 the ProblemDetails `detail` and the CLI prints it, in place of the fixed text

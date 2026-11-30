@@ -32,8 +32,10 @@ public enum ServiceErrorCode
     PreconditionFailed,
 
     /// <summary>
-    /// The selected market data provider cannot serve the operation at all, such
-    /// as developer data from a provider that has none; the detail names the provider.
+    /// The selected market data provider cannot serve the operation, either at
+    /// all, such as developer data from a provider that has none, or for the
+    /// request, such as developer data its answer for the coin and date lacks;
+    /// the detail names the provider.
     /// </summary>
     Unsupported,
 }

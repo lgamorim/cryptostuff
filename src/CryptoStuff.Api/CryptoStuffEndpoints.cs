@@ -16,8 +16,9 @@ public static class CryptoStuffEndpoints
         app.MapGet("/token-prices", GetTokenPricesAsync).WithProblemMetadata<TokenPriceView>();
         app.MapGet("/historical-market-data", GetHistoricalMarketDataAsync).WithProblemMetadata<CoinMarketChartView>();
         app.MapGet("/coins/{coin}", GetCoinAsync).WithProblemMetadata<CoinView>();
-        // Developer data is the one operation a market data provider may not
-        // offer at all, which the API answers with 501.
+        // Developer data is the one operation a market data provider may be
+        // unable to serve, having none at all or none in its answer for the
+        // coin and date, which the API answers with 501.
         app.MapGet("/coins/{coin}/developer-data", GetDeveloperDataAsync)
             .WithProblemMetadata<CoinDeveloperDataView>()
             .ProducesProblem(StatusCodes.Status501NotImplemented);

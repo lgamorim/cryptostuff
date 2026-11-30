@@ -54,8 +54,31 @@ public sealed class CryptocurrencyService(ICoinGeckoClient client) : ICryptocurr
     public async Task<ServiceResult<CoinDeveloperDataView>> GetDeveloperDataAsync(CoinDeveloperDataQuery query, CancellationToken cancellationToken)
     {
         var response = await client.GetCoinHistoryAsync(query.CoinId, query.Date, cancellationToken);
+
+        // A history without developer data, or with every field of it null,
+        // would map to a view whose every activity field is null, which reads
+        // as a coin with no repository activity. CoinGecko's answers stopped
+        // carrying it, as the live run after Phase `8` found, so say the
+        // provider gave none instead.
+        if (response is { IsSuccess: true, Value: { } history } && !HasDeveloperData(history.DeveloperData))
+        {
+            return ServiceResult<CoinDeveloperDataView>.Failure(ServiceErrorCode.Unsupported, "CoinGecko returned no developer data.");
+        }
+
         return ToServiceResult(response, CoinDeveloperDataMapper.ToView);
     }
+
+    private static bool HasDeveloperData(CoinGeckoDeveloperData? developerData) =>
+        developerData is { Forks: not null }
+            or { Stars: not null }
+            or { Subscribers: not null }
+            or { TotalIssues: not null }
+            or { ClosedIssues: not null }
+            or { PullRequestsMerged: not null }
+            or { PullRequestContributors: not null }
+            or { CommitCount4Weeks: not null }
+            or { CodeChurnLast4Weeks.Additions: not null }
+            or { CodeChurnLast4Weeks.Deletions: not null };
 
     /// <summary>
     /// Maps a single-resource response to a result: a failed response maps

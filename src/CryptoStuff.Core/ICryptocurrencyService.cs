@@ -50,7 +50,8 @@ public interface ICryptocurrencyService
     /// <summary>Gets a coin's developer repository activity as of a given date.</summary>
     /// <remarks>
     /// A provider with no developer data fails with
-    /// <see cref="ServiceErrorCode.Unsupported"/>, naming itself in the detail.
+    /// <see cref="ServiceErrorCode.Unsupported"/>, naming itself in the detail,
+    /// as does one whose answer for the coin and date carries none.
     /// </remarks>
     Task<ServiceResult<CoinDeveloperDataView>> GetDeveloperDataAsync(CoinDeveloperDataQuery query, CancellationToken cancellationToken);
 }

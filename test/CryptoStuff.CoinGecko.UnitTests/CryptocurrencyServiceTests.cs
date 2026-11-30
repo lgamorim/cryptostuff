@@ -465,7 +465,13 @@ public class CryptocurrencyServiceTests
     [Fact]
     public async Task Should_ReturnMappedCoinDeveloperDataView_When_GetDeveloperDataAsyncSucceeds()
     {
-        var history = new CoinGeckoCoinHistory { Id = "bitcoin", Symbol = "btc", Name = "Bitcoin" };
+        var history = new CoinGeckoCoinHistory
+        {
+            Id = "bitcoin",
+            Symbol = "btc",
+            Name = "Bitcoin",
+            DeveloperData = new CoinGeckoDeveloperData { Stars = 70000 },
+        };
         var client = new FakeCoinGeckoClient(CoinGeckoResponse<CoinGeckoCoinHistory>.Success(history, HttpStatusCode.OK));
         var service = new CryptocurrencyService(client);
         var query = new CoinDeveloperDataQuery { CoinId = "bitcoin", Date = "01-01-2024" };
@@ -476,6 +482,72 @@ public class CryptocurrencyServiceTests
         // `!` is safe: the assertion above fails the test unless the result
         // succeeded, and a successful result always carries its value.
         result.Value!.Id.Should().Be("bitcoin");
+        result.Value.Stars.Should().Be(70000);
+    }
+
+    [Fact]
+    public async Task Should_ReturnFailureWithUnsupportedNamingCoinGecko_When_TheHistoryHasNoDeveloperData()
+    {
+        var history = new CoinGeckoCoinHistory { Id = "bitcoin", Symbol = "btc", Name = "Bitcoin", DeveloperData = null };
+        var client = new FakeCoinGeckoClient(CoinGeckoResponse<CoinGeckoCoinHistory>.Success(history, HttpStatusCode.OK));
+        var service = new CryptocurrencyService(client);
+        var query = new CoinDeveloperDataQuery { CoinId = "bitcoin", Date = "01-01-2024" };
+
+        var result = await service.GetDeveloperDataAsync(query, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be(ServiceErrorCode.Unsupported);
+        result.ErrorDetail.Should().Be("CoinGecko returned no developer data.");
+    }
+
+    public static TheoryData<CoinGeckoDeveloperData> EmptyDeveloperData =>
+    [
+        new CoinGeckoDeveloperData(),
+        new CoinGeckoDeveloperData { CodeChurnLast4Weeks = new CoinGeckoCodeChurn() },
+    ];
+
+    [Theory]
+    [MemberData(nameof(EmptyDeveloperData))]
+    public async Task Should_ReturnFailureWithUnsupportedNamingCoinGecko_When_TheHistoryHasEmptyDeveloperData(CoinGeckoDeveloperData developerData)
+    {
+        var history = new CoinGeckoCoinHistory { Id = "bitcoin", Symbol = "btc", Name = "Bitcoin", DeveloperData = developerData };
+        var client = new FakeCoinGeckoClient(CoinGeckoResponse<CoinGeckoCoinHistory>.Success(history, HttpStatusCode.OK));
+        var service = new CryptocurrencyService(client);
+        var query = new CoinDeveloperDataQuery { CoinId = "bitcoin", Date = "01-01-2024" };
+
+        var result = await service.GetDeveloperDataAsync(query, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be(ServiceErrorCode.Unsupported);
+        result.ErrorDetail.Should().Be("CoinGecko returned no developer data.");
+    }
+
+    public static TheoryData<CoinGeckoDeveloperData> DeveloperDataWithOneField =>
+    [
+        new CoinGeckoDeveloperData { Forks = 0 },
+        new CoinGeckoDeveloperData { Stars = 1 },
+        new CoinGeckoDeveloperData { Subscribers = 2 },
+        new CoinGeckoDeveloperData { TotalIssues = 3 },
+        new CoinGeckoDeveloperData { ClosedIssues = 4 },
+        new CoinGeckoDeveloperData { PullRequestsMerged = 5 },
+        new CoinGeckoDeveloperData { PullRequestContributors = 6 },
+        new CoinGeckoDeveloperData { CommitCount4Weeks = 12 },
+        new CoinGeckoDeveloperData { CodeChurnLast4Weeks = new CoinGeckoCodeChurn { Additions = 30 } },
+        new CoinGeckoDeveloperData { CodeChurnLast4Weeks = new CoinGeckoCodeChurn { Deletions = 4 } },
+    ];
+
+    [Theory]
+    [MemberData(nameof(DeveloperDataWithOneField))]
+    public async Task Should_ReturnTheDeveloperData_When_AnyOneOfItsFieldsIsPresent(CoinGeckoDeveloperData developerData)
+    {
+        var history = new CoinGeckoCoinHistory { Id = "bitcoin", Symbol = "btc", Name = "Bitcoin", DeveloperData = developerData };
+        var client = new FakeCoinGeckoClient(CoinGeckoResponse<CoinGeckoCoinHistory>.Success(history, HttpStatusCode.OK));
+        var service = new CryptocurrencyService(client);
+        var query = new CoinDeveloperDataQuery { CoinId = "bitcoin", Date = "01-01-2024" };
+
+        var result = await service.GetDeveloperDataAsync(query, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
     }
 
     [Fact]
