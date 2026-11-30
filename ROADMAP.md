@@ -2,15 +2,13 @@
 
 Plan of record for building cryptostuff.
 
-**Status: Phases 1–7 complete; Phase 8 planned.** All thirty-three milestones
-of Phases 1–7 have shipped — the fifteen of Phases 1–4 and the eighteen of
-Phases 5–7, which added persistence-backed create, update, and delete
-operations — and every project those phases name in
-[Target structure](#target-structure) exists and is built out. Their sections
-are kept as the historical plan of record — see git history
-(`git log --oneline`) for the commit that closed each milestone. Phase 8's
-seven milestones, which add CoinMarketCap as a second market data provider,
-have not started.
+**Status: complete.** All forty milestones of Phases 1–8 have shipped — the
+fifteen of Phases 1–4, the eighteen of Phases 5–7, which added
+persistence-backed create, update, and delete operations, and the seven of
+Phase 8, which added CoinMarketCap as a second market data provider — and
+every project in [Target structure](#target-structure) exists and is built
+out. The sections below are kept as the historical plan of record — see git
+history (`git log --oneline`) for the commit that closed each milestone.
 
 Between Phases 7 and 8 a polish pass hardened what existed, as single changes
 that are not milestones of this plan: an API key on every REST route but
@@ -22,6 +20,37 @@ no response at all; each coin's allocation in a portfolio valuation; and the
 `lifo` and `hifo` cost-basis methods. The README describes each. The sections
 for Phases 1–7 predate them and do not mention them; Phase 8's decisions and
 milestones account for the ones a second provider touches.
+
+After Phase 8, the CLI commands Milestone 8.7 ran against CoinMarketCap were
+run against CoinGecko, the default provider, with a demo key, a check no
+milestone had made. Everything Phase 8 touched behaved as its tests say,
+including a coin that disappeared upstream after a watchlist, a portfolio and
+an alert stored it. The run found five things, each fixed as a single change
+that is not a milestone of this plan:
+
+- `simple/token_price` keys its answer by each EVM address lower-cased, so a
+  checksummed address failed as `NotFound`, a Phase 3 bug. An address
+  starting `0x` now matches its key in any case.
+- CoinGecko no longer sends developer data from `coins/{id}/history` or
+  `coins/{id}`, so the `developer` command and route reported every figure as
+  unavailable, which read as a coin with no repository activity. A history
+  without developer data, or with every field of it empty, now fails as
+  `Unsupported`, its detail naming CoinGecko, as CoinMarketCap's does.
+- The demo plan refuses a market chart deeper than 365 days with a `401`
+  (`error_code` `10012`), which read as a bare `UpstreamUnavailable`. The
+  adapter always uses a demo key, so it now refuses such a chart before any
+  call, with a detail naming the demo plan, as CoinMarketCap's adapter does
+  for Basic.
+- For ranges up to 90 days CoinGecko gave several points a day, and a chart
+  point carries only its date, so a date appeared many times, a bug older
+  than Phase 8. The chart is now asked for one point a day, at midnight UTC,
+  and keeps the first point of each date, so it has the shape CoinMarketCap's
+  has, and Milestone 8.6's contrast with CoinGecko's hourly points no longer
+  holds.
+- SQLite's provider stores a whole decimal as text ending in `.0`, so an
+  amount read back from the database showed as `40000.0` in the CLI and the
+  API, a bug older than Phase 8. Stored decimals are now read back without
+  trailing zeros; the stored text and the schema are unchanged.
 
 The deliverable is a cryptocurrency market data application: one core layer that
 owns the domain workflow, an isolated CoinGecko API client beneath it, and two

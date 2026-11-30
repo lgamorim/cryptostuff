@@ -5,9 +5,10 @@
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 
 A cryptocurrency market data application: a core layer that owns the domain
-workflow, an isolated CoinGecko API adapter that implements its market-data
-contract, and two presentation hosts above it — a console app and a minimal
-REST API. See
+workflow, two isolated market data adapters that implement its market-data
+contract, one for CoinGecko and one for CoinMarketCap, of which the
+`MarketData:Provider` setting selects one at start-up, and two presentation
+hosts above it — a console app and a minimal REST API. See
 [`ROADMAP.md`](ROADMAP.md) for the full plan of record. Both hosts also manage
 watchlists, a portfolio ledger, and price alerts, stored in a SQLite database
 they share, and the API evaluates the price alerts in the background.

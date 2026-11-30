@@ -119,11 +119,11 @@ public sealed class CryptocurrencyService(ICoinGeckoClient client) : ICryptocurr
     /// Re-keys a <c>simple/token_price</c> matrix by each address in
     /// <paramref name="contractAddresses"/> as it was requested, leaving out
     /// any the matrix has no entry for. CoinGecko keys its answer by each EVM
-    /// address lower-cased, however it was asked for, as Milestone `8.7`'s live
-    /// run found, so an EVM address, one starting <c>0x</c>, matches a key in
-    /// any case, the exactly matching key first. Any other address, such as
-    /// Solana's case-sensitive base58, must match exactly, since in another
-    /// case it names another address. A null matrix stays null.
+    /// address lower-cased, however it was asked for, as the live run after
+    /// Phase `8` found, so an EVM address, one starting <c>0x</c>, matches a
+    /// key in any case, the exactly matching key first. Any other address,
+    /// such as Solana's case-sensitive base58, must match exactly, since in
+    /// another case it names another address. A null matrix stays null.
     /// </summary>
     private static Dictionary<string, Dictionary<string, decimal>>? KeyedAsRequested(
         Dictionary<string, Dictionary<string, decimal>>? matrix,

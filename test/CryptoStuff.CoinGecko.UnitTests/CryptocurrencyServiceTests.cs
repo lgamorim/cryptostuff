@@ -240,8 +240,9 @@ public class CryptocurrencyServiceTests
         result.Value!.Tokens.Should().BeEmpty();
     }
 
-    // Milestone `8.7`'s live run found CoinGecko answering `simple/token_price`
-    // with every EVM address lower-cased, however it was asked for.
+    // The live run after Phase `8` found CoinGecko answering
+    // `simple/token_price` with every EVM address lower-cased, however it was
+    // asked for.
     private const string UsdcChecksummed = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
     private const string UsdcLowerCase = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 
