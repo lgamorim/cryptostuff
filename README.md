@@ -640,7 +640,9 @@ No per-user local application-data folder is available for the default database 
 A portfolio and its transactions live in two tables, `Portfolios` and
 `PortfolioTransactions`, and deleting a portfolio deletes its transactions.
 Decimal amounts are stored as exact text and timestamps as UTC, so nothing is
-rounded on the way to the file, and ids are never reused after a delete.
+rounded on the way to the file, and ids are never reused after a delete. The
+stored text of a whole amount ends in `.0` (`40000.0`), which is dropped when
+the amount is read back, so it shows as `40000` in the CLI and the API alike.
 Neither are sequences: a portfolio remembers the highest sequence it has
 handed out, so removing its newest transaction does not free that number for
 the next one, and a unique index on the portfolio and sequence holds every
@@ -655,8 +657,9 @@ before the upgrade left no trace, so its number can still be handed out once.
 
 A price alert lives in one table, `PriceAlerts`. Its direction and state are
 stored as the same lowercase text tokens the hosts use (`above`, `below`,
-`armed`, `triggered`), its threshold and triggered price as exact text, and
-when it triggered as UTC, empty while the alert is armed. Its version is a
+`armed`, `triggered`), its threshold and triggered price as exact text, read
+back without the trailing `.0` as a portfolio's amounts are, and when it
+triggered as UTC, empty while the alert is armed. Its version is a
 concurrency token, so a write based on a stale read is rejected as a conflict
 rather than overwriting the newer change, and the repository can list just the
 armed alerts for evaluation, which an index on the state finds without reading

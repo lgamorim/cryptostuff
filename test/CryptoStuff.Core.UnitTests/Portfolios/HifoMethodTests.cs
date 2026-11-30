@@ -442,8 +442,8 @@ public class HifoMethodTests
     [InlineData("7922816251426433759354395033", "1.00", "7922816251426433759354395034")]
     public void Should_CountOnlyThePlacesAQuantityNeeds_When_ItIsWrittenWithTrailingZeros(string held, string bought, string expected)
     {
-        // Storage reads a whole number back as 1.0, so a quantity's trailing
-        // zeros must not change whether the holding fits a decimal.
+        // A quantity can arrive with trailing zeros, written as 1.0, and they
+        // must not change whether the holding fits a decimal.
         var transactions = Of(Buy(Amount(held), 0m, day: 1)).Concat(Of(Buy(Amount(bought), 0m, day: 2)));
 
         var position = _method.CalculatePosition(transactions);

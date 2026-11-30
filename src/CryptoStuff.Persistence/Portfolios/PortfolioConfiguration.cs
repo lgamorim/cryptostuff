@@ -53,9 +53,10 @@ internal sealed class PortfolioConfiguration : IEntityTypeConfiguration<Portfoli
 
             // SQLite has no decimal type; TEXT keeps the digits exact. Nothing
             // orders or sums these columns in SQL, so their text order is moot.
-            transactions.Property(t => t.Quantity).HasColumnType("TEXT");
-            transactions.Property(t => t.UnitPrice).HasColumnType("TEXT");
-            transactions.Property(t => t.Fee).HasColumnType("TEXT");
+            // The converter drops the trailing zero the provider's text adds.
+            transactions.Property(t => t.Quantity).HasColumnType("TEXT").HasConversion(NormalizedDecimalConverter.Instance);
+            transactions.Property(t => t.UnitPrice).HasColumnType("TEXT").HasConversion(NormalizedDecimalConverter.Instance);
+            transactions.Property(t => t.Fee).HasColumnType("TEXT").HasConversion(NormalizedDecimalConverter.Instance);
 
             // Stored as the UTC date and time without an offset, which SQLite
             // reads back as unspecified and so is stamped UTC again here.

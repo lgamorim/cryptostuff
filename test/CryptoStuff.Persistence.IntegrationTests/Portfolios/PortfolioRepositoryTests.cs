@@ -151,6 +151,60 @@ public sealed class PortfolioRepositoryTests : IAsyncLifetime
         found.Transactions.Single(t => t.CoinId == "fee").Fee.Should().Be(amount);
     }
 
+    [Theory]
+    [InlineData("40000", "40000")]
+    [InlineData("2.50", "2.5")]
+    [InlineData("0.00000001", "0.00000001")]
+    [InlineData("79228162514264337593543950335", "79228162514264337593543950335")]
+    public async Task Should_ReadDecimalsBackWithoutTrailingZeros_When_PortfolioSaved(string written, string read)
+    {
+        // Decimal equality ignores scale, so the text is compared: SQLite's
+        // provider stores 40000 as "40000.0", which would read back as 40000.0.
+        var amount = decimal.Parse(written, CultureInfo.InvariantCulture);
+        var occurredAt = new DateTimeOffset(2026, 1, 5, 0, 0, 0, TimeSpan.Zero);
+        var saved = await SaveNewAsync(
+            "Long term",
+            "usd",
+            CostBasisMethod.AverageCost,
+            new TransactionDetails { Kind = TransactionKind.Buy, CoinId = "quantity", Quantity = amount, UnitPrice = 0m, OccurredAt = occurredAt },
+            new TransactionDetails { Kind = TransactionKind.Buy, CoinId = "unit-price", Quantity = 1m, UnitPrice = amount, OccurredAt = occurredAt },
+            new TransactionDetails { Kind = TransactionKind.Buy, CoinId = "fee", Quantity = 1m, UnitPrice = 0m, Fee = amount, OccurredAt = occurredAt });
+
+        var found = await FindFreshAsync(saved.Id);
+
+        found.Transactions.Single(t => t.CoinId == "quantity").Quantity.ToString(CultureInfo.InvariantCulture).Should().Be(read);
+        found.Transactions.Single(t => t.CoinId == "unit-price").UnitPrice.ToString(CultureInfo.InvariantCulture).Should().Be(read);
+        found.Transactions.Single(t => t.CoinId == "fee").Fee.ToString(CultureInfo.InvariantCulture).Should().Be(read);
+    }
+
+    [Fact]
+    public async Task Should_ReadAZeroFeeBackAsZero_When_PortfolioSaved()
+    {
+        var saved = await SaveNewAsync(
+            "Long term",
+            "usd",
+            CostBasisMethod.AverageCost,
+            new TransactionDetails { Kind = TransactionKind.Buy, CoinId = "bitcoin", Quantity = 1m, UnitPrice = 40000m, Fee = 0m, OccurredAt = new DateTimeOffset(2026, 1, 5, 0, 0, 0, TimeSpan.Zero) });
+
+        var found = await FindFreshAsync(saved.Id);
+
+        found.Transactions.Single().Fee.ToString(CultureInfo.InvariantCulture).Should().Be("0");
+    }
+
+    [Fact]
+    public async Task Should_StoreTheProvidersDecimalTextUnchanged_When_PortfolioSaved()
+    {
+        await SaveNewAsync(
+            "Long term",
+            "usd",
+            CostBasisMethod.AverageCost,
+            new TransactionDetails { Kind = TransactionKind.Buy, CoinId = "bitcoin", Quantity = 2m, UnitPrice = 40000m, Fee = 0m, OccurredAt = new DateTimeOffset(2026, 1, 5, 0, 0, 0, TimeSpan.Zero) });
+
+        var stored = await ReadColumnAsync("SELECT Quantity || ' ' || UnitPrice || ' ' || Fee AS Value FROM PortfolioTransactions");
+
+        stored.Should().Equal("2.0 40000.0 0.0");
+    }
+
     [Fact]
     public async Task Should_StoreDecimalsAsText_When_PortfolioSaved()
     {

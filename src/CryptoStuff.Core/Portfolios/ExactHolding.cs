@@ -10,8 +10,7 @@ namespace CryptoStuff.Core.Portfolios;
 /// from it — a lot, a lot's remainder, the units a sell still has to take —
 /// then fits too, so a lot-based method's lots always add up to the holding.
 /// Counting the places a quantity needs, not the ones it is written with,
-/// keeps the outcome the same whether a quantity reads 1 or, back from
-/// storage, 1.0.
+/// keeps the outcome the same whether a quantity arrives as 1 or as 1.0.
 /// </summary>
 internal readonly struct ExactHolding
 {

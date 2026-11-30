@@ -646,8 +646,9 @@ public class PortfolioApiTests
     public async Task Should_ValueTheLedgerAfterItIsStored_When_EveryWriteNearTheDigitLimitWasRecorded(
         string costBasisMethod, string bought, string kind, string quantity)
     {
-        // SQLite reads a whole number back as 1.0, which must not make a
-        // ledger whose every write was accepted impossible to value.
+        // SQLite stores a whole number as 1.0; whatever scale a stored
+        // quantity reads back with must not make a ledger whose every write
+        // was accepted impossible to value.
         var cancellationToken = TestContext.Current.CancellationToken;
         using var factory = new CryptoStuffApiFactory();
         factory.CoinGeckoClient.PriceMatrixResponse = BitcoinPricedInUsd(1m);

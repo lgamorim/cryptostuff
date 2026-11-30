@@ -27,9 +27,10 @@ internal sealed class AlertConfiguration : IEntityTypeConfiguration<PriceAlert>
         builder.Property(a => a.VsCurrency);
 
         // SQLite has no decimal type; TEXT keeps the digits exact. Nothing orders
-        // or compares these columns in SQL, so their text order is moot.
-        builder.Property(a => a.Threshold).HasColumnType("TEXT");
-        builder.Property(a => a.TriggeredPrice).HasColumnType("TEXT");
+        // or compares these columns in SQL, so their text order is moot. The
+        // converter drops the trailing zero the provider's text adds.
+        builder.Property(a => a.Threshold).HasColumnType("TEXT").HasConversion(NormalizedDecimalConverter.Instance);
+        builder.Property(a => a.TriggeredPrice).HasColumnType("TEXT").HasConversion(NormalizedDecimalConverter.Instance);
 
         builder.Property(a => a.Direction)
             .HasConversion(TokenConverter.For<AlertDirection>(AlertDirectionParser.TryParse, "alert direction"));

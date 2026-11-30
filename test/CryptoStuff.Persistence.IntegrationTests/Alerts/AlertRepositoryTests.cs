@@ -94,6 +94,39 @@ public sealed class AlertRepositoryTests : IAsyncLifetime
         found.TriggeredPrice.Should().Be(amount);
     }
 
+    [Theory]
+    [InlineData("40000", "40000")]
+    [InlineData("2.50", "2.5")]
+    [InlineData("0.00000001", "0.00000001")]
+    [InlineData("79228162514264337593543950335", "79228162514264337593543950335")]
+    public async Task Should_ReadDecimalsBackWithoutTrailingZeros_When_AlertSaved(string written, string read)
+    {
+        // Decimal equality ignores scale, so the text is compared: SQLite's
+        // provider stores 40000 as "40000.0", which would read back as 40000.0.
+        var amount = decimal.Parse(written, CultureInfo.InvariantCulture);
+        var alert = PriceAlert.Create("bitcoin", "usd", AlertDirection.Above, amount);
+        alert.Trigger(amount, new DateTimeOffset(2026, 1, 5, 12, 0, 0, TimeSpan.Zero)).IsValid.Should().BeTrue();
+        var saved = await SaveNewAsync(alert);
+
+        var found = await FindFreshAsync(saved.Id);
+
+        found.Threshold.ToString(CultureInfo.InvariantCulture).Should().Be(read);
+        var triggeredPrice = found.TriggeredPrice ?? throw new InvalidOperationException("Expected a triggered price.");
+        triggeredPrice.ToString(CultureInfo.InvariantCulture).Should().Be(read);
+    }
+
+    [Fact]
+    public async Task Should_StoreTheProvidersDecimalTextUnchanged_When_TriggeredAlertSaved()
+    {
+        var alert = PriceAlert.Create("bitcoin", "usd", AlertDirection.Above, 40000m);
+        alert.Trigger(50000m, new DateTimeOffset(2026, 1, 5, 12, 0, 0, TimeSpan.Zero)).IsValid.Should().BeTrue();
+        await SaveNewAsync(alert);
+
+        var stored = await ReadColumnAsync("SELECT Threshold || ' ' || TriggeredPrice AS Value FROM PriceAlerts");
+
+        stored.Should().Equal("40000.0 50000.0");
+    }
+
     [Fact]
     public async Task Should_StoreDecimalsAsText_When_TriggeredAlertSaved()
     {
