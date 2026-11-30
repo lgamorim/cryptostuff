@@ -41,7 +41,9 @@ public static class CoinGeckoClientExtensions
     /// <summary>
     /// Calls <c>coins/{id}/market_chart</c> for the given coin id, target
     /// currency, and day count, returning the prices, market caps, and total
-    /// volumes series.
+    /// volumes series. <c>interval=daily</c> asks for one point a day, at
+    /// midnight UTC, where CoinGecko would otherwise give one every hour for
+    /// ranges up to 90 days; its answer still ends with a point for now.
     /// </summary>
     public static Task<CoinGeckoResponse<CoinGeckoMarketChart>> GetMarketChartAsync(
         this ICoinGeckoClient client,
@@ -50,7 +52,7 @@ public static class CoinGeckoClientExtensions
         int days,
         CancellationToken cancellationToken) =>
         client.GetAsync<CoinGeckoMarketChart>(
-            $"coins/{Uri.EscapeDataString(coinId)}/market_chart?vs_currency={Uri.EscapeDataString(vsCurrency)}&days={days}",
+            $"coins/{Uri.EscapeDataString(coinId)}/market_chart?vs_currency={Uri.EscapeDataString(vsCurrency)}&days={days}&interval=daily",
             cancellationToken);
 
     /// <summary>

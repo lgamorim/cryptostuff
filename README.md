@@ -154,6 +154,11 @@ demo API key described in Prerequisites (`CoinGecko:ApiKey` locally,
 header. `CryptoStuff.CoinGecko` consumes five endpoints: `simple/price`,
 `simple/token_price/{platform}`, `coins/{id}/market_chart`, `coins/{id}`, and
 `coins/{id}/history`, whose `date` query parameter must be `dd-MM-yyyy`.
+`coins/{id}/market_chart` is asked for one point a day, at midnight UTC, with
+`interval=daily`. Its answer ends with a point for the current moment, on
+today's date, so a chart keeps the first point of each date: today's midnight
+point, when the answer has one, wins over the current moment's, and every
+date appears once.
 
 `CryptoStuff.CoinMarketCap`'s client talks to CoinMarketCap's API at
 `https://pro-api.coinmarketcap.com`, sending its key as the
@@ -279,8 +284,8 @@ CoinGecko's in these ways:
   still rejects, or holds only on another platform, is `NotFound`.
 - **Market chart.** `quotes/historical` takes CoinMarketCap's numeric id, so
   one `quotes/latest` call in USD looks it up first. The history runs back
-  the requested days from now with one point a day, at midnight UTC, where
-  CoinGecko gives several a day for ranges up to 90 days. Basic serves 365 days of history,
+  the requested days from now with one point a day, at midnight UTC, as
+  CoinGecko's does. Basic serves 365 days of history,
   so a query for more fails with `UpstreamUnavailable`, with no call made.
 - **Coin detail.** A coin query names no currency, and each currency costs a
   call, so the market data holds a snapshot in each of

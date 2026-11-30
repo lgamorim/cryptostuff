@@ -104,6 +104,29 @@ public class CoinMarketChartMapperTests
     }
 
     [Fact]
+    public void Should_KeepOnlyTheFirstPointOfADate_When_ASeriesHasSeveralPointsOnThatDate()
+    {
+        // Daily points at 2024-01-01 and 2024-01-02 UTC midnight, then the
+        // point for "now" that interval=daily ends with, on 2024-01-02 at
+        // 15:43:50 UTC, as the live check of market_chart found.
+        IReadOnlyList<CoinGeckoMarketChartPoint> series =
+        [
+            new CoinGeckoMarketChartPoint(1704067200000, 1m),
+            new CoinGeckoMarketChartPoint(1704153600000, 2m),
+            new CoinGeckoMarketChartPoint(1704210230000, 3m),
+        ];
+        var chart = new CoinGeckoMarketChart { Prices = series, MarketCaps = series, TotalVolumes = series };
+
+        var view = CoinMarketChartMapper.ToView(chart);
+
+        foreach (var mapped in new[] { view.Prices, view.MarketCaps, view.TotalVolumes })
+        {
+            mapped.Select(p => p.Date).Should().Equal("2024-01-01", "2024-01-02");
+            mapped.Select(p => p.Value).Should().Equal(1m, 2m);
+        }
+    }
+
+    [Fact]
     public void Should_ReturnEmptySeries_When_SourceSeriesIsEmpty()
     {
         var chart = new CoinGeckoMarketChart

@@ -143,7 +143,7 @@ public class CoinGeckoClientExtensionsTests
         await client.GetMarketChartAsync("bit coin", "u s d", 30, CancellationToken.None);
 
         var uri = capturedUri ?? throw new InvalidOperationException("Request was not captured.");
-        uri.PathAndQuery.Should().Be("/coins/bit%20coin/market_chart?vs_currency=u%20s%20d&days=30");
+        uri.PathAndQuery.Should().Be("/coins/bit%20coin/market_chart?vs_currency=u%20s%20d&days=30&interval=daily");
     }
 
     [Fact]
