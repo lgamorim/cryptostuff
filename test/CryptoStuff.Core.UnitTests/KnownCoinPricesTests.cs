@@ -68,36 +68,27 @@ public class KnownCoinPricesTests
     }
 
     [Fact]
-    public async Task Should_AskForEachCoinOnItsOwnInEveryCurrency_When_TheOneCallNamesAnUnknownCoin()
+    public async Task Should_AskOnceWithUnknownCoinsSkipped_When_UpstreamDoesNotKnowACoin()
     {
         var upstream = new SpyCryptocurrencyService { PricesResultFor = KnowsOnly(("bitcoin", "usd", 1m)) };
 
         await upstream.GetKnownCoinPricesAsync(Query(["bitcoin", "gone-coin"], "usd", "eur"), CancellationToken.None);
 
-        upstream.CapturedPricesQueries
-            .Select(q => $"{string.Join(",", q.CoinIds)} in {string.Join(",", q.VsCurrencies)}")
-            .Should().Equal("bitcoin,gone-coin in usd,eur", "bitcoin in usd,eur", "gone-coin in usd,eur");
+        upstream.CapturedPricesQueries.Should().BeEquivalentTo(
+            [new CoinPriceQuery { CoinIds = ["bitcoin", "gone-coin"], VsCurrencies = ["usd", "eur"], SkipUnknownCoins = true }]);
     }
 
     [Fact]
-    public async Task Should_ListTheCoinWithoutAmountsWithoutAskingAgain_When_TheOnlyCoinIsUnknown()
+    public async Task Should_ListEveryCoinWithoutAmountsWithoutAskingAgain_When_TheOneCallIsNotFound()
     {
-        var upstream = new SpyCryptocurrencyService { PricesResult = ServiceResult<CoinPriceView>.Failure(ServiceErrorCode.NotFound) };
-
-        var result = await upstream.GetKnownCoinPricesAsync(Query(["gone-coin"], "usd"), CancellationToken.None);
-
-        SucceededValue(result).Coins.Should().BeEquivalentTo([NoAmounts("gone-coin")]);
-        upstream.GetPricesCallCount.Should().Be(1);
-    }
-
-    [Fact]
-    public async Task Should_ListEveryCoinWithoutAmounts_When_UpstreamKnowsNoneOfTheCoins()
-    {
+        // A provider's adapter may report a failure of the price endpoint
+        // itself as NotFound, as CoinGecko's does an HTTP 404.
         var upstream = new SpyCryptocurrencyService { PricesResult = ServiceResult<CoinPriceView>.Failure(ServiceErrorCode.NotFound) };
 
         var result = await upstream.GetKnownCoinPricesAsync(Query(["gone-coin", "lost-coin"], "usd"), CancellationToken.None);
 
         SucceededValue(result).Coins.Should().BeEquivalentTo([NoAmounts("gone-coin"), NoAmounts("lost-coin")], options => options.WithStrictOrdering());
+        upstream.GetPricesCallCount.Should().Be(1);
     }
 
     [Fact]
@@ -111,44 +102,15 @@ public class KnownCoinPricesTests
         upstream.GetPricesCallCount.Should().Be(1);
     }
 
-    [Theory]
-    [InlineData(ServiceErrorCode.RateLimited)]
-    [InlineData(ServiceErrorCode.RequestTimedOut)]
-    [InlineData(ServiceErrorCode.UpstreamUnavailable)]
-    public async Task Should_PassTheFailureThrough_When_AskingForOneCoinFails(ServiceErrorCode errorCode)
-    {
-        var upstream = new SpyCryptocurrencyService
-        {
-            PricesResultFor = query => query.CoinIds switch
-            {
-                ["bitcoin"] => Prices(("bitcoin", "usd", 1m)),
-                ["ethereum"] => ServiceResult<CoinPriceView>.Failure(errorCode, "upstream said no"),
-                _ => ServiceResult<CoinPriceView>.Failure(ServiceErrorCode.NotFound),
-            },
-        };
-
-        var result = await upstream.GetKnownCoinPricesAsync(Query(["bitcoin", "ethereum", "gone-coin"], "usd"), CancellationToken.None);
-
-        result.ErrorCode.Should().Be(errorCode);
-        result.ErrorDetail.Should().Be("upstream said no");
-    }
-
     [Fact]
-    public async Task Should_PassTheCancellationTokenToEveryCall_When_AskingCoinByCoin()
+    public async Task Should_PassTheCancellationToken_When_Asking()
     {
-        var upstream = new SpyCryptocurrencyService();
-        var tokens = new List<CancellationToken>();
-        var knowsBitcoin = KnowsOnly(("bitcoin", "usd", 1m));
-        upstream.PricesResultFor = query =>
-        {
-            tokens.Add(upstream.CapturedCancellationToken);
-            return knowsBitcoin(query);
-        };
+        var upstream = new SpyCryptocurrencyService { PricesResultFor = KnowsOnly(("bitcoin", "usd", 1m)) };
         using var source = new CancellationTokenSource();
 
         await upstream.GetKnownCoinPricesAsync(Query(["bitcoin", "gone-coin"], "usd"), source.Token);
 
-        tokens.Should().HaveCount(3).And.AllSatisfy(token => token.Should().Be(source.Token));
+        upstream.CapturedCancellationToken.Should().Be(source.Token);
     }
 
     [Fact]

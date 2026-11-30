@@ -14,7 +14,11 @@ public sealed class CryptocurrencyService(ICoinGeckoClient client) : ICryptocurr
             return ServiceResult<CoinPriceView>.Failure(ServiceErrorCodeMapper.Map(response));
         }
 
-        return ToCollectionResult(response.Value, query.CoinIds, matrix => CoinPriceMapper.ToView(matrix, query.CoinIds, query.VsCurrencies));
+        // simple/price leaves out a coin CoinGecko does not know, which the
+        // mapper lists without amounts.
+        return query.SkipUnknownCoins
+            ? ServiceResult<CoinPriceView>.Success(CoinPriceMapper.ToView(response.Value ?? [], query.CoinIds, query.VsCurrencies))
+            : ToCollectionResult(response.Value, query.CoinIds, matrix => CoinPriceMapper.ToView(matrix, query.CoinIds, query.VsCurrencies));
     }
 
     /// <inheritdoc />

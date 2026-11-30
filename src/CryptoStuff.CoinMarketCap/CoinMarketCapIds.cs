@@ -63,28 +63,27 @@ internal static class CoinMarketCapIds
     private static readonly FrozenSet<string> OverrideSlugs = CoinSlugOverrides.Values.ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>
-    /// The CoinGecko platform ids that token queries accept, each with the slug
-    /// of the coin CoinMarketCap names as that platform's in a contract
-    /// address's <c>platform.coin</c>. Checked on 2026-11-27 against the
-    /// platforms coinmarketcap.com lists for USDC.
+    /// The CoinGecko platform ids that token queries accept, each with the name
+    /// CoinMarketCap gives that platform in a contract address's
+    /// <c>platform.name</c>. Checked on 2026-11-30 against the platforms
+    /// CoinMarketCap's <c>info</c> answer lists for USDT and USDC.
     /// </summary>
     /// <remarks>
-    /// A slug names the platform's coin, not the platform, and CoinMarketCap
-    /// gives some platforms the same coin: <c>bnb</c> is the coin of both BNB
-    /// Smart Chain and opBNB. Matching a contract address by this slug alone
-    /// cannot tell such platforms apart.
+    /// The name, not the platform's coin, identifies a platform: CoinMarketCap
+    /// gives BNB Smart Chain and opBNB the same coin, <c>bnb</c>. A platform
+    /// CoinMarketCap renames stops matching until its name is updated here.
     /// </remarks>
-    public static readonly IReadOnlyDictionary<string, string> PlatformSlugs = new Dictionary<string, string>
+    public static readonly IReadOnlyDictionary<string, string> PlatformNames = new Dictionary<string, string>
     {
-        ["ethereum"] = "ethereum",
-        ["binance-smart-chain"] = "bnb",
-        ["polygon-pos"] = "polygon-ecosystem-token",
-        ["arbitrum-one"] = "arbitrum",
-        ["optimistic-ethereum"] = "optimism-ethereum",
-        ["base"] = "base",
-        ["avalanche"] = "avalanche",
-        ["solana"] = "solana",
-        ["tron"] = "tron",
+        ["ethereum"] = "Ethereum",
+        ["binance-smart-chain"] = "BNB Smart Chain (BEP20)",
+        ["polygon-pos"] = "Polygon",
+        ["arbitrum-one"] = "Arbitrum",
+        ["optimistic-ethereum"] = "Optimism",
+        ["base"] = "Base",
+        ["avalanche"] = "Avalanche C-Chain",
+        ["solana"] = "Solana",
+        ["tron"] = "Tron20",
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>
@@ -112,11 +111,11 @@ internal static class CoinMarketCapIds
             .ToLookup(pair => pair.Slug, pair => pair.Id, StringComparer.Ordinal);
 
     /// <summary>
-    /// Gets CoinMarketCap's slug for <paramref name="platformId"/>, or
+    /// Gets CoinMarketCap's name for <paramref name="platformId"/>, or
     /// <see cref="ServiceErrorCode.NotFound"/> when the table does not list it.
     /// </summary>
-    public static ServiceResult<string> PlatformSlugOf(string platformId) =>
-        PlatformSlugs.TryGetValue(platformId, out var slug)
-            ? ServiceResult<string>.Success(slug)
+    public static ServiceResult<string> PlatformNameOf(string platformId) =>
+        PlatformNames.TryGetValue(platformId, out var name)
+            ? ServiceResult<string>.Success(name)
             : ServiceResult<string>.Failure(ServiceErrorCode.NotFound);
 }

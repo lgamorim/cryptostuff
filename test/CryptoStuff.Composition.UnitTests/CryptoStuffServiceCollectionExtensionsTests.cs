@@ -86,7 +86,7 @@ public class CryptoStuffServiceCollectionExtensionsTests
         var configuration = BuildConfiguration(new()
         {
             ["CoinGecko:ApiKey"] = ValidApiKey,
-            ["CoinGecko:CacheSeconds"] = "not-a-number",
+            ["MarketData:CacheSeconds"] = "not-a-number",
         });
 
         var act = () => services.AddCryptoStuff(configuration);
@@ -101,7 +101,7 @@ public class CryptoStuffServiceCollectionExtensionsTests
         var configuration = BuildConfiguration(new()
         {
             ["CoinGecko:ApiKey"] = ValidApiKey,
-            ["CoinGecko:CacheSeconds"] = "not-a-number",
+            ["MarketData:CacheSeconds"] = "not-a-number",
         });
 
         var act = () => services.AddCryptoStuff(configuration);
@@ -119,7 +119,7 @@ public class CryptoStuffServiceCollectionExtensionsTests
         var configuration = BuildConfiguration(new()
         {
             ["CoinGecko:ApiKey"] = ValidApiKey,
-            ["CoinGecko:CacheSeconds"] = cacheSeconds,
+            ["MarketData:CacheSeconds"] = cacheSeconds,
         });
 
         var act = () => services.AddCryptoStuff(configuration);
@@ -134,7 +134,7 @@ public class CryptoStuffServiceCollectionExtensionsTests
         var configuration = BuildConfiguration(new()
         {
             ["CoinGecko:ApiKey"] = ValidApiKey,
-            ["CoinGecko:CacheSeconds"] = "   ",
+            ["MarketData:CacheSeconds"] = "   ",
         });
         services.AddCryptoStuff(configuration);
         using var provider = services.BuildServiceProvider();
@@ -164,7 +164,7 @@ public class CryptoStuffServiceCollectionExtensionsTests
         var configuration = BuildConfiguration(new()
         {
             ["CoinGecko:ApiKey"] = ValidApiKey,
-            ["CoinGecko:CacheSeconds"] = "120",
+            ["MarketData:CacheSeconds"] = "120",
         });
         services.AddCryptoStuff(configuration);
         using var provider = services.BuildServiceProvider();
@@ -172,6 +172,27 @@ public class CryptoStuffServiceCollectionExtensionsTests
         var service = provider.GetRequiredService<ICryptocurrencyService>();
 
         GetCacheDuration(service).Should().Be(TimeSpan.FromSeconds(120));
+    }
+
+    [Theory]
+    [InlineData("120")]
+    [InlineData("   ")]
+    public void Should_ThrowNamingTheNewSettingBeforeRegisteringAnything_When_TheRenamedCacheSettingIsStillSet(string oldCacheSeconds)
+    {
+        var services = new ServiceCollection();
+        var configuration = BuildConfiguration(new()
+        {
+            ["CoinGecko:ApiKey"] = ValidApiKey,
+            ["CoinGecko:CacheSeconds"] = oldCacheSeconds,
+        });
+
+        var act = () => services.AddCryptoStuff(configuration);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage(
+            "CoinGecko:CacheSeconds has been renamed MarketData:CacheSeconds, since the cache covers whichever "
+            + "market data provider is selected. Set MarketData:CacheSeconds (MarketData__CacheSeconds in "
+            + "deployment) instead, and remove CoinGecko:CacheSeconds.");
+        services.Should().BeEmpty();
     }
 
     private static TimeSpan GetCacheDuration(ICryptocurrencyService service)
@@ -257,7 +278,7 @@ public class CryptoStuffServiceCollectionExtensionsTests
         using var provider = services.BuildServiceProvider();
         var factory = provider.GetRequiredService<IHttpClientFactory>();
 
-        var httpClient = factory.CreateClient(CryptoStuffServiceCollectionExtensions.HttpClientName);
+        var httpClient = factory.CreateClient(CryptoStuffServiceCollectionExtensions.CoinGeckoHttpClientName);
 
         httpClient.BaseAddress.Should().Be(new Uri(CoinGeckoClientOptions.DefaultBaseAddress));
     }
@@ -271,7 +292,7 @@ public class CryptoStuffServiceCollectionExtensionsTests
         using var provider = services.BuildServiceProvider();
         var factory = provider.GetRequiredService<IHttpClientFactory>();
 
-        var httpClient = factory.CreateClient(CryptoStuffServiceCollectionExtensions.HttpClientName);
+        var httpClient = factory.CreateClient(CryptoStuffServiceCollectionExtensions.CoinGeckoHttpClientName);
 
         httpClient.DefaultRequestHeaders.GetValues(CoinGeckoClientOptions.ApiKeyHeaderName)
             .Should().ContainSingle().Which.Should().Be(ValidApiKey);
@@ -286,7 +307,7 @@ public class CryptoStuffServiceCollectionExtensionsTests
         using var provider = services.BuildServiceProvider();
         var factory = provider.GetRequiredService<IHttpClientFactory>();
 
-        var httpClient = factory.CreateClient(CryptoStuffServiceCollectionExtensions.HttpClientName);
+        var httpClient = factory.CreateClient(CryptoStuffServiceCollectionExtensions.CoinGeckoHttpClientName);
 
         httpClient.Timeout.Should().Be(TimeSpan.FromSeconds(30));
     }
@@ -300,7 +321,7 @@ public class CryptoStuffServiceCollectionExtensionsTests
         using var provider = services.BuildServiceProvider();
         var factory = provider.GetRequiredService<IHttpMessageHandlerFactory>();
 
-        var handler = factory.CreateHandler(CryptoStuffServiceCollectionExtensions.HttpClientName);
+        var handler = factory.CreateHandler(CryptoStuffServiceCollectionExtensions.CoinGeckoHttpClientName);
 
         ContainsRateLimitRetryHandler(handler).Should().BeTrue();
     }

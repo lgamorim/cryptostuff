@@ -44,15 +44,15 @@ public class CoinMarketCapIdsTests
 
     public static TheoryData<string, string> PinnedPlatforms => new()
     {
-        { "ethereum", "ethereum" },
-        { "binance-smart-chain", "bnb" },
-        { "polygon-pos", "polygon-ecosystem-token" },
-        { "arbitrum-one", "arbitrum" },
-        { "optimistic-ethereum", "optimism-ethereum" },
-        { "base", "base" },
-        { "avalanche", "avalanche" },
-        { "solana", "solana" },
-        { "tron", "tron" },
+        { "ethereum", "Ethereum" },
+        { "binance-smart-chain", "BNB Smart Chain (BEP20)" },
+        { "polygon-pos", "Polygon" },
+        { "arbitrum-one", "Arbitrum" },
+        { "optimistic-ethereum", "Optimism" },
+        { "base", "Base" },
+        { "avalanche", "Avalanche C-Chain" },
+        { "solana", "Solana" },
+        { "tron", "Tron20" },
     };
 
     // Coin id to slug.
@@ -219,12 +219,12 @@ public class CoinMarketCapIdsTests
 
     [Theory]
     [MemberData(nameof(PinnedPlatforms))]
-    public void Should_TranslatePlatformToItsListedSlug_When_TableListsIt(string platformId, string slug)
+    public void Should_TranslatePlatformToItsListedName_When_TableListsIt(string platformId, string name)
     {
-        var result = CoinMarketCapIds.PlatformSlugOf(platformId);
+        var result = CoinMarketCapIds.PlatformNameOf(platformId);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().Be(slug);
+        result.Value.Should().Be(name);
     }
 
     [Theory]
@@ -234,7 +234,7 @@ public class CoinMarketCapIdsTests
     [InlineData("")]
     public void Should_ReturnNotFound_When_TableDoesNotListPlatform(string platformId)
     {
-        var result = CoinMarketCapIds.PlatformSlugOf(platformId);
+        var result = CoinMarketCapIds.PlatformNameOf(platformId);
 
         result.IsSuccess.Should().BeFalse();
         result.ErrorCode.Should().Be(ServiceErrorCode.NotFound);
@@ -245,14 +245,14 @@ public class CoinMarketCapIdsTests
     {
         var pinned = PinnedPlatforms.Select(row => KeyValuePair.Create(row.Data.Item1, row.Data.Item2));
 
-        CoinMarketCapIds.PlatformSlugs.Should().BeEquivalentTo(pinned);
+        CoinMarketCapIds.PlatformNames.Should().BeEquivalentTo(pinned);
     }
 
     [Fact]
-    public void Should_MapNoTwoPlatformsToOneSlug_When_PlatformsAreListed()
+    public void Should_MapNoTwoPlatformsToOneName_When_PlatformsAreListed()
     {
-        var slugs = CoinMarketCapIds.PlatformSlugs.Values;
+        var names = CoinMarketCapIds.PlatformNames.Values;
 
-        slugs.Should().OnlyHaveUniqueItems();
+        names.Should().OnlyHaveUniqueItems();
     }
 }

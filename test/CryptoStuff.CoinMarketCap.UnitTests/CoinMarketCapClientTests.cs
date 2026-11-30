@@ -94,13 +94,13 @@ public class CoinMarketCapClientTests
     {
         var client = CreateClient(FakeHttpMessageHandler.ReturningJson(
             HttpStatusCode.BadRequest,
-            """{"status":{"error_code":"400","error_message":"Invalid value for \"slug\": \"not-a-coin\""}}"""));
+            """{"status":{"error_code":"400","error_message":"Invalid value for 'slug': 'not-a-coin'"}}"""));
 
         var response = await client.GetAsync<TestPayload>("v3/cryptocurrency/quotes/latest", CancellationToken.None);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.ErrorCode.Should().Be(400);
-        response.ErrorMessage.Should().Be("Invalid value for \"slug\": \"not-a-coin\"");
+        response.ErrorMessage.Should().Be("Invalid value for 'slug': 'not-a-coin'");
     }
 
     [Theory]

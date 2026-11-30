@@ -1,31 +1,32 @@
 using System.Diagnostics.Metrics;
 using System.Net;
-using CryptoStuff.CoinGecko;
 using CryptoStuff.Core;
 
 namespace CryptoStuff.Composition;
 
 /// <summary>
-/// Retries a request when CoinGecko responds <c>429 Too Many Requests</c>, up
+/// Retries a request when the market data provider responds <c>429 Too Many Requests</c>, up
 /// to a bounded number of times. Honours the <c>Retry-After</c> response
 /// header in both its delta-seconds and HTTP-date forms; falls back to a
 /// constant backoff when the header is absent. Any other status code —
 /// success or failure — passes straight through untouched. GET-only: a
 /// retried request's <see cref="HttpRequestMessage.Content"/> is not
-/// preserved, matching <c>ICoinGeckoClient</c>'s GET-only contract — sending
+/// preserved, matching the provider clients' GET-only contracts — sending
 /// a request with content through this handler silently drops that content
 /// on any retry. Each resend adds one to the <c>cryptostuff.upstream.retries</c>
-/// counter, tagged <c>provider=coingecko</c>; the first send of a request is
+/// counter, tagged with the provider's name; the first send of a request is
 /// never counted here, and a resend the caller cancels during the delay is
 /// not counted either.
 /// </summary>
 public sealed class RateLimitRetryHandler : DelegatingHandler
 {
+    private readonly string _providerName;
     private readonly int _maxRetryAttempts;
     private readonly TimeSpan _constantBackoff;
     private readonly TimeProvider _timeProvider;
     private readonly Counter<long>? _retries;
 
+    /// <param name="providerName">The market data provider the handler sends to, which tags each retry it counts (e.g. <c>coingecko</c>).</param>
     /// <param name="maxRetryAttempts">The maximum number of retries. Total sends on full exhaustion are <c>1 + maxRetryAttempts</c>.</param>
     /// <param name="constantBackoff">The delay used when a <c>429</c> response carries no <c>Retry-After</c> header.</param>
     /// <param name="timeProvider">The clock used for delays. Defaults to <see cref="TimeProvider.System"/>.</param>
@@ -37,11 +38,12 @@ public sealed class RateLimitRetryHandler : DelegatingHandler
     /// <paramref name="maxRetryAttempts"/> is negative, or
     /// <paramref name="constantBackoff"/> is negative.
     /// </exception>
-    public RateLimitRetryHandler(int maxRetryAttempts, TimeSpan constantBackoff, TimeProvider? timeProvider = null, IMeterFactory? meterFactory = null)
+    public RateLimitRetryHandler(string providerName, int maxRetryAttempts, TimeSpan constantBackoff, TimeProvider? timeProvider = null, IMeterFactory? meterFactory = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(maxRetryAttempts);
         ArgumentOutOfRangeException.ThrowIfLessThan(constantBackoff, TimeSpan.Zero);
 
+        _providerName = providerName;
         _maxRetryAttempts = maxRetryAttempts;
         _constantBackoff = constantBackoff;
         _timeProvider = timeProvider ?? TimeProvider.System;
@@ -58,7 +60,7 @@ public sealed class RateLimitRetryHandler : DelegatingHandler
             {
                 // Counted here, once the delay is over, so a resend the
                 // caller cancelled during the delay is never counted.
-                _retries?.Add(1, new KeyValuePair<string, object?>("provider", CoinGeckoClient.ProviderName));
+                _retries?.Add(1, new KeyValuePair<string, object?>("provider", _providerName));
             }
 
             var response = await base.SendAsync(requestToSend, cancellationToken);
@@ -94,8 +96,8 @@ public sealed class RateLimitRetryHandler : DelegatingHandler
     /// <summary>
     /// Clones <paramref name="request"/> so it can be sent again — an
     /// <see cref="HttpRequestMessage"/> cannot be resent once sent. Content
-    /// is not cloned since <c>ICoinGeckoClient</c> is GET-only by its own
-    /// documented contract.
+    /// is not cloned since both provider clients are GET-only by their own
+    /// documented contracts.
     /// </summary>
     private static HttpRequestMessage CloneRequest(HttpRequestMessage request)
     {

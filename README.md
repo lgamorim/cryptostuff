@@ -42,7 +42,7 @@ Seven projects under `src/`, each with its tests under `test/`:
 |---|---|---|
 | `CryptoStuff.Core` | The domain: the market-data contract, watchlists, portfolios, price alerts, validation, and caching; see [Inside Core](#inside-core) | `CryptoStuff.Core.UnitTests` |
 | `CryptoStuff.CoinGecko` | Adapter: the CoinGecko API client, sole owner of the wire format, and the `ICryptocurrencyService` implementation over it | `CryptoStuff.CoinGecko.UnitTests` |
-| `CryptoStuff.CoinMarketCap` | Adapter: the CoinMarketCap API client, sole owner of CoinMarketCap's wire format, the translation of the app's ids to CoinMarketCap's, and the `ICryptocurrencyService` implementation over both; no registration uses it yet | `CryptoStuff.CoinMarketCap.UnitTests` |
+| `CryptoStuff.CoinMarketCap` | Adapter: the CoinMarketCap API client, sole owner of CoinMarketCap's wire format, the translation of the app's ids to CoinMarketCap's, and the `ICryptocurrencyService` implementation over both | `CryptoStuff.CoinMarketCap.UnitTests` |
 | `CryptoStuff.Persistence` | Adapter: EF Core over SQLite, implementing Core's repository interfaces, with the checked-in migrations | `CryptoStuff.Persistence.IntegrationTests` |
 | `CryptoStuff.Composition` | Wiring: service registration, the HTTP retry pipeline, the database location, and the JSON shape both hosts write | `CryptoStuff.Composition.UnitTests` |
 | `CryptoStuff.Cli` | Console host | `CryptoStuff.Cli.UnitTests` |
@@ -55,18 +55,21 @@ graph TD
     Cli[CryptoStuff.Cli] --> Composition[CryptoStuff.Composition]
     Api[CryptoStuff.Api] --> Composition
     Composition --> CoinGecko[CryptoStuff.CoinGecko]
+    Composition --> CoinMarketCap[CryptoStuff.CoinMarketCap]
     Composition --> Persistence[CryptoStuff.Persistence]
     Composition --> Core[CryptoStuff.Core]
     CoinGecko --> Core
-    CoinMarketCap[CryptoStuff.CoinMarketCap] --> Core
+    CoinMarketCap --> Core
     Persistence --> Core
 ```
 
 Dependencies point inward. The adapters plug into `CryptoStuff.Core` by
 implementing its interfaces: `CryptoStuff.CoinGecko` and
 `CryptoStuff.CoinMarketCap` its `ICryptocurrencyService`, and
-`CryptoStuff.Persistence` its repository interfaces. Nothing references
-`CryptoStuff.CoinMarketCap` yet, so the hosts still call CoinGecko alone.
+`CryptoStuff.Persistence` its repository interfaces. `CryptoStuff.Composition`
+references both provider adapters and registers the one `MarketData:Provider`
+selects (see [Registration](#registration)), so the hosts never know which
+one they call.
 `CryptoStuff.Core` references no other project, so it never sees either
 provider's wire format or EF Core.
 
@@ -96,7 +99,7 @@ and those parsers read.
 | Project | Start with | Explained in |
 |---|---|---|
 | `CryptoStuff.CoinGecko` | `ICoinGeckoClient` and `CoinGeckoClient` (the wire format), `CryptocurrencyService` (the adapter) | [Configuration](#configuration), [Error codes](#error-codes), [Upstream metrics](#upstream-metrics) |
-| `CryptoStuff.CoinMarketCap` | `ICoinMarketCapClient` and `CoinMarketCapClient` (the wire format), `CoinMarketCapClientExtensions` (one call per endpoint), `CoinMarketCapIds` (id translation), `CoinMarketCapCryptocurrencyService` (the adapter) and its `CoinMarketCapServiceOptions` | [Configuration](#configuration), [CoinMarketCap's answers](#coinmarketcaps-answers), [Error codes](#error-codes) |
+| `CryptoStuff.CoinMarketCap` | `ICoinMarketCapClient` and `CoinMarketCapClient` (the wire format), `CoinMarketCapClientExtensions` (one call per endpoint), `CoinMarketCapIds` (id translation), `CoinMarketCapCryptocurrencyService` (the adapter) and its `CoinMarketCapServiceOptions` | [Configuration](#configuration), [CoinMarketCap's answers](#coinmarketcaps-answers), [Error codes](#error-codes), [Upstream metrics](#upstream-metrics) |
 | `CryptoStuff.Persistence` | `CryptoStuffDbContext`, a `*Configuration` mapping and a `*Repository` for each stored feature, `CryptoStuffDatabase` | [Data storage](#data-storage), [Database migrations](#database-migrations) |
 | `CryptoStuff.Composition` | `AddCryptoStuff`, `AddAlertEvaluationSchedule`, `MigrateCryptoStuffDatabaseAsync`, `IsCryptoStuffDatabaseReadyAsync`, `RateLimitRetryHandler`, `DatabaseConnectionString`, `CryptoStuffJson` | [Registration](#registration), [Rate limiting](#rate-limiting), [Upstream metrics](#upstream-metrics), [Data storage](#data-storage) |
 | `CryptoStuff.Cli` | `CliRunner`, a `*Commands` class for each stored feature | [Command-line interface](#command-line-interface) |
@@ -114,9 +117,13 @@ only to `CryptoStuff.CoinMarketCap.UnitTests`.
 ## Prerequisites
 
 - .NET SDK `10.0.404`, pinned in [`global.json`](global.json).
-- A CoinGecko demo API key. Locally, set it as a user secret under
+- An API key for the selected market data provider (see
+  [Configuration](#configuration)), and only that one. By default that is a
+  CoinGecko demo API key: locally, set it as a user secret under
   `CoinGecko:ApiKey`; in deployment, set the `CoinGecko__ApiKey` environment
-  variable.
+  variable. With `MarketData:Provider` set to `coinmarketcap`, it is a
+  CoinMarketCap Basic API key instead, under `CoinMarketCap:ApiKey`
+  (`CoinMarketCap__ApiKey` in deployment).
 - For the REST API only, a secret key of your choosing that its clients must
   send (see [API key](#api-key)). Locally, set it as a user secret under
   `Api:Key` from `src/CryptoStuff.Api`; in deployment, set the `Api__Key`
@@ -125,6 +132,20 @@ only to `CryptoStuff.CoinMarketCap.UnitTests`.
   containers; it needs no local .NET SDK.
 
 ## Configuration
+
+The app calls one market data provider, which `MarketData:Provider`
+(`MarketData__Provider` in deployment) selects: `coingecko`, the default when
+it is absent or blank, or `coinmarketcap`. Case and surrounding spaces are
+ignored. Any other value stops either host at start-up, before it serves
+anything, with a message naming it:
+
+```
+MarketData:Provider is set to 'coinpaprika', which is not a supported market data provider. Set it to one of: coingecko, coinmarketcap, or remove it to use coingecko.
+```
+
+Only the selected provider's settings are read, so the CoinGecko API key need
+not be set while CoinMarketCap is selected, nor the CoinMarketCap one while
+CoinGecko is.
 
 `CryptoStuff.CoinGecko` talks to CoinGecko's REST API at
 `https://api.coingecko.com/api/v3`. Every request is authenticated with the
@@ -141,11 +162,30 @@ header. `CryptoStuff.CoinGecko` consumes five endpoints: `simple/price`,
 coins by slug (and the info endpoint a token by contract address), and
 `v3/cryptocurrency/quotes/historical`, which takes CoinMarketCap's numeric id
 for a coin, since it documents no slug parameter. Quote requests send
-`skip_invalid=true`, so a slug CoinMarketCap does not know is missing from the
-answer instead of failing it. A failure keeps CoinMarketCap's own
-`status.error_code` and `status.error_message` beside the HTTP status. Only
-`CoinMarketCapCryptocurrencyService` calls the client, and nothing registers
-that yet, so no CoinMarketCap key is read.
+`skip_invalid=true`, which CoinMarketCap ignores for slugs: an unknown slug
+fails the whole call with a `400` (see
+[Missing identifiers](#missing-identifiers)). A failure keeps CoinMarketCap's
+own `status.error_code` and `status.error_message` beside the HTTP status.
+Every request is authenticated with the CoinMarketCap API key
+(`CoinMarketCap:ApiKey` locally, `CoinMarketCap__ApiKey` in deployment), read
+only while CoinMarketCap is selected. To set it locally, from either host
+project directory:
+
+```bash
+dotnet user-secrets set CoinMarketCap:ApiKey <your-api-key>
+```
+
+`CoinMarketCap:DetailCurrencies` (`CoinMarketCap__DetailCurrencies` in
+deployment) names the currencies coin detail is quoted in, as a
+comma-separated list such as `usd,eur`, each entry trimmed; absent or blank,
+it is `usd` alone. Each one costs a credit per coin detail lookup (see
+[CoinMarketCap's answers](#coinmarketcaps-answers)). It is read while
+CoinMarketCap is selected, and a list with a blank entry stops start-up with a
+message naming it:
+
+```
+CoinMarketCap:DetailCurrencies is set to 'usd,,eur', which has a blank entry. Set it to a comma-separated list of currency codes, such as 'usd,eur', or remove it to quote coin detail in usd alone.
+```
 
 The app's coin and platform ids are CoinGecko's, so `CoinMarketCapIds`
 holds the translation `CoinMarketCapCryptocurrencyService` uses. A coin id translates to its own slug unless the override table
@@ -158,11 +198,12 @@ priced as XRP. A slug in an answer resolves back to the ids that were
 requested. A token query's platform must be one the platform table
 lists (`ethereum`, `binance-smart-chain`, `polygon-pos`, `arbitrum-one`,
 `optimistic-ethereum`, `base`, `avalanche`, `solana`, and `tron`), translated
-to the slug CoinMarketCap gives that platform's coin; any other platform is
-`NotFound`. That slug names a coin, not a platform, and CoinMarketCap gives
-some platforms the same coin: `bnb` is the coin of both BNB Smart Chain and
-opBNB, so by the slug alone an opBNB address passes for a
-`binance-smart-chain` one. A coin missing from the
+to the name CoinMarketCap gives that platform (`Ethereum`,
+`BNB Smart Chain (BEP20)`, and so on), which the token's contract must be
+listed under; any other platform is `NotFound`. The name, not the platform's
+coin, tells apart platforms that share a coin: `bnb` is the coin of both BNB
+Smart Chain and opBNB, but an opBNB contract is listed under `opBNB`, so an
+opBNB address is `NotFound` as a `binance-smart-chain` one. A coin missing from the
 table whose slug differs comes back as CoinMarketCap not knowing it, or, if
 another coin holds that slug, as the wrong coin, which is why the table was
 checked by contract address where names were ambiguous (CoinMarketCap's
@@ -174,18 +215,20 @@ is the same coin by symbol and, for a token, by contract address, then add the
 CoinGecko id and that slug to `CoinSlugOverrides` in
 `src/CryptoStuff.CoinMarketCap/CoinMarketCapIds.cs`, and the same pair to
 `PinnedCoinOverrides` in `CoinMarketCapIdsTests`, which fails until both
-lists match. A platform is added the same way, to `PlatformSlugs` and
-`PinnedPlatforms`, using the slug of the coin CoinMarketCap names as the
-platform's. The tests also reject two ids or two platforms sharing a slug, an
+lists match. A platform is added the same way, to `PlatformNames` and
+`PinnedPlatforms`, using the name an `info` answer gives it at
+`contract_address[].platform.name` for a token known to be deployed there. The
+tests also reject two ids sharing a slug, two platforms sharing a name, an
 override that changes nothing, and an override slug that is also a listed id.
 
 The API host also reads `Api:Key` (`Api__Key` in deployment), the key every
 client must send in the `X-Api-Key` header; see [API key](#api-key). In this
 README, "the CoinGecko API key" is always `CoinGecko:ApiKey`, the key the app
-sends to CoinGecko; "the market data provider's API key" is the key the app
-sends to whichever market data provider it calls, which today is always the
-CoinGecko API key; and a bare "API key" is always `Api:Key`, the key clients
-send to this API. Only the API host reads `Api:Key`: `AddCryptoStuff` does
+sends to CoinGecko; "the CoinMarketCap API key" is always
+`CoinMarketCap:ApiKey`, the key the app sends to CoinMarketCap; "the market
+data provider's API key" is the key the app sends to whichever market data
+provider `MarketData:Provider` selects, one of those two; and a bare "API key"
+is always `Api:Key`, the key clients send to this API. Only the API host reads `Api:Key`: `AddCryptoStuff` does
 not, so the CLI runs without it. Spaces or tabs around its value are ignored,
 so clients send the key without them. If it is missing or blank, the API host
 fails at start-up, before it serves anything or migrates the database, with:
@@ -222,15 +265,22 @@ CoinGecko's in these ways:
   rejects leaves every coin without an amount in it, as a currency CoinGecko
   does not quote does. When every currency is rejected, one more call, in
   USD, settles which coins exist, so an unknown coin still fails the query.
-  An answer rejecting the `slug` parameter also reads as an unknown coin.
+  CoinMarketCap rejects the whole call when any slug is unknown, naming the
+  first alone, so a lookup that skips unknown coins (see
+  [Missing identifiers](#missing-identifiers)) makes one more call for each.
+  A currency code that is some coin's symbol is quoted in that coin rather
+  than rejected, since CoinMarketCap converts to coins as well as to fiat.
 - **Token prices.** CoinMarketCap quotes coins, not addresses, so each
   distinct address is first resolved to its coin with one `info` call, and
-  must be deployed on the requested platform. An address CoinMarketCap
-  rejects, or holds only on another platform, is `NotFound`.
+  must be deployed on the requested platform. CoinMarketCap matches an
+  address only in the case it stored it in, lower case for some tokens and
+  checksum case for others, so an EVM address with upper-case letters that
+  it rejects is asked for once more lower-cased. An address CoinMarketCap
+  still rejects, or holds only on another platform, is `NotFound`.
 - **Market chart.** `quotes/historical` takes CoinMarketCap's numeric id, so
   one `quotes/latest` call in USD looks it up first. The history runs back
-  the requested days from now with one point a day, where CoinGecko gives
-  several a day for ranges up to 90 days. Basic serves 365 days of history,
+  the requested days from now with one point a day, at midnight UTC, where
+  CoinGecko gives several a day for ranges up to 90 days. Basic serves 365 days of history,
   so a query for more fails with `UpstreamUnavailable`, with no call made.
 - **Coin detail.** A coin query names no currency, and each currency costs a
   call, so the market data holds a snapshot in each of
@@ -273,19 +323,25 @@ for the code.
 identifiers instead of returning an error, so `CryptoStuff.CoinGecko` treats any
 requested identifier absent from the response as a `NotFound` failure for the
 whole request, rather than returning a partial result with a silent gap.
-CoinMarketCap's `quotes/latest` omits an unknown slug the same way, since
-quote requests send `skip_invalid=true`, and `CryptoStuff.CoinMarketCap`
-treats it the same way.
+CoinMarketCap's `quotes/latest` instead rejects the whole call with a `400`
+worded `Invalid value for 'slug': '<slug>'` when any slug is unknown,
+`skip_invalid=true` notwithstanding, naming the first unknown slug alone, and
+`CryptoStuff.CoinMarketCap` reads that as `NotFound` for the whole request
+too.
 
 Where the coins are ones the app already tracks (a portfolio's holdings, a
 watchlist's coins, the coins armed alerts watch), losing one of them upstream
 should not hide the others, so Core reads their prices through
-`KnownCoinPrices.GetKnownCoinPricesAsync`. It makes the same single call, and
-only when that call is `NotFound` asks for each coin on its own to find the
-ones the market data provider still knows. A coin it does not know comes back with no
-amounts, exactly as a coin not quoted in a requested currency already does.
-An HTTP `404` from CoinGecko's price endpoint itself also reads as
-`NotFound`, so it too leaves every coin without amounts. `GET /prices` and `cryptostuff price`
+`KnownCoinPrices.GetKnownCoinPricesAsync`. It makes the same single lookup
+with `CoinPriceQuery.SkipUnknownCoins` set, and the adapter lists a coin the
+market data provider does not know with no amounts, exactly as a coin not
+quoted in a requested currency already is. `CryptoStuff.CoinGecko` reads that
+from the answer it already has. `CryptoStuff.CoinMarketCap` drops the slug
+each rejection names and asks again with the rest, so each unknown coin costs
+one more call, which spends no credit but counts toward the per-minute limit
+(see [Rate limiting](#rate-limiting)). An HTTP `404` from CoinGecko's price
+endpoint itself still reads as `NotFound`, which says nothing about any one
+coin, so it leaves every coin without amounts. `GET /prices` and `cryptostuff price`
 still fail on an unknown coin, since the caller named it.
 
 The single-resource endpoints (`coins/{id}`, `coins/{id}/market_chart`,
@@ -331,15 +387,19 @@ stale.
 
 The decorator's cache duration is a constructor argument; it doesn't read
 configuration itself. `CryptoStuff.Composition`'s `AddCryptoStuff` extension
-wires its duration from the `CoinGecko:CacheSeconds` setting, defaulting to
-`300` (5 minutes) when unset. Its hits and misses are counted; see
+wires its duration from the `MarketData:CacheSeconds` setting
+(`MarketData__CacheSeconds` in deployment), defaulting to `300` (5 minutes)
+when unset. The setting was `CoinGecko:CacheSeconds` before the cache served
+more than one provider; start-up fails, naming the new key, while the old one
+is still set. Its hits and misses are counted; see
 [Upstream metrics](#upstream-metrics).
 
 ## Rate limiting
 
 `CryptoStuff.Composition` provides `RateLimitRetryHandler`, a
-`DelegatingHandler` that retries a request automatically when CoinGecko
-responds `429 Too Many Requests`, up to a bounded number of attempts:
+`DelegatingHandler` that retries a request automatically when the market
+data provider responds `429 Too Many Requests`, up to a bounded number of
+attempts:
 
 | Signal | Behaviour |
 |---|---|
@@ -358,7 +418,7 @@ failure surfaces as `RateLimited` or as `RequestTimedOut` (see
 
 The handler's attempt count and backoff duration are constructor arguments;
 it doesn't read configuration itself. `AddCryptoStuff` wires it into the
-CoinGecko `HttpClient` pipeline with 3 retry attempts and a 2-second constant
+selected provider's `HttpClient` pipeline with 3 retry attempts and a 2-second constant
 backoff, and sets that `HttpClient`'s own timeout to 30 seconds —
 comfortably longer than three retries' worth of constant backoff plus
 request time, so a plain rate-limited sequence with no `Retry-After` header
@@ -366,6 +426,32 @@ has room to fully exhaust its retries before the client times out. A
 sufficiently long `Retry-After` value can still exceed that timeout; when it
 does, the failure surfaces as `RequestTimedOut` rather than `RateLimited`
 (see [Error codes](#error-codes)).
+
+CoinMarketCap's `429` carries no `Retry-After`, and its window is a minute,
+which outlasts three 2-second retries, so a burst past its limit still ends
+`RateLimited`; the handler is not tuned for it. Milestone `8.7`'s live run
+measured the Basic plan's limit at about 50 uncached calls a minute, counting
+calls CoinMarketCap rejects with a `400`; an identical call repeated within
+CoinMarketCap's own cache window counted toward neither the limit nor the
+credits. Basic also allows 15,000 credits a month, and each command spends
+them as follows, with CoinMarketCap selected:
+
+| Command | Calls | Credits |
+|---|---|---|
+| `price`, `watchlist prices`, `portfolio value`, `alert check` | One `quotes/latest` per distinct currency, with every coin in each | 1 per currency |
+| `token` | One `info` per distinct address, then one `quotes/latest` per distinct currency | 1 per address, plus 1 per currency |
+| `history` | One `quotes/latest` to look the coin's id up, then one `quotes/historical` | 1, plus 1 per 100 daily points begun (5 for 365 days) |
+| `coin` | One `quotes/latest` per detail currency, then one `info`; cached for `MarketData:CacheSeconds` | 1 per detail currency, plus 1 |
+| `developer` | None | 0 |
+| `watchlist add`, `portfolio tx add`, `alert create`, and the other writes that check a coin exists | One `quotes/latest` | 1 |
+
+A call CoinMarketCap rejects costs no credit but counts toward the
+per-minute limit: each unknown coin in a watchlist, portfolio or alert
+lookup, a checksummed address retried lower-cased, or a rejected currency.
+When every currency in a price query is rejected, one more call, in USD,
+settles which coins exist, at 1 credit. The API's routes spend the same as
+the commands they match, and the API's background alert evaluation as
+`alert check` on every tick; see [Background evaluation](#background-evaluation).
 
 Each resend is counted; see [Upstream metrics](#upstream-metrics).
 
@@ -379,7 +465,7 @@ meter, `cryptostuff.upstream`, and each measurement adds 1:
 
 | Instrument | Unit | Recorded by | Tags |
 |---|---|---|---|
-| `cryptostuff.upstream.requests` | `{request}` | `CoinGeckoClient`, once per call | `provider`, `endpoint`, `outcome` |
+| `cryptostuff.upstream.requests` | `{request}` | `CoinGeckoClient` or `CoinMarketCapClient`, whichever is selected, once per call | `provider`, `endpoint`, `outcome` |
 | `cryptostuff.upstream.retries` | `{retry}` | `RateLimitRetryHandler`, once per resend after a `429` | `provider` |
 | `cryptostuff.cache.lookups` | `{lookup}` | `CachingCryptocurrencyService`, once per lookup of a cached operation | `operation`, `result` |
 
@@ -387,8 +473,8 @@ The tag values are a fixed set:
 
 | Tag | Values |
 |---|---|
-| `provider` | `coingecko` |
-| `endpoint` | `simple/price`, `simple/token_price/{platform}`, `coins/{id}/market_chart`, `coins/{id}`, `coins/{id}/history`, or `other` for a path matching none of them (the app calls none) |
+| `provider` | `coingecko` or `coinmarketcap`, the selected provider's name in lower case whatever the case `MarketData:Provider` gives it in |
+| `endpoint` | CoinGecko's `simple/price`, `simple/token_price/{platform}`, `coins/{id}/market_chart`, `coins/{id}`, `coins/{id}/history`; CoinMarketCap's `v3/cryptocurrency/quotes/latest`, `v2/cryptocurrency/info`, `v3/cryptocurrency/quotes/historical`; or `other` for a path matching none of them (the app calls none) |
 | `operation` | `get_coin`, `get_developer_data` |
 | `result` | `hit`, `miss` |
 
@@ -400,7 +486,7 @@ date, or query string reaches a tag. `outcome` says how the call ended:
 | `success` | A success status and a body that was read |
 | `not_found` | `404` |
 | `rate_limited` | `429`, once the retries ran out |
-| `client_error` | Any other `4xx`, such as a `401` or `403` from a rejected CoinGecko API key |
+| `client_error` | Any other `4xx`, such as a `401` or `403` from a rejected market data provider's API key, or CoinMarketCap's `400` for an unknown coin, address or currency, since it never answers `404` |
 | `server_error` | A `5xx` |
 | `other_status` | Any other non-success status, such as a redirect that was not followed |
 | `timeout` | The `HttpClient`'s 30-second timeout, retry delays included |
@@ -439,9 +525,13 @@ tool can attach.
 
 `CryptoStuff.Composition` provides `AddCryptoStuff(IServiceCollection,
 IConfiguration)`, the single extension method that registers everything
-above: the CoinGecko-backed `ICryptocurrencyService`, wrapped in the
-[negative-price guard](#unpriced-coins) and then the caching decorator, wired to the CoinGecko `HttpClient` and its rate-limit retry
-handler. It also registers the persistence services over the
+above: the `ICryptocurrencyService` of the market data provider
+`MarketData:Provider` selects (see [Configuration](#configuration)), wrapped
+in the [negative-price guard](#unpriced-coins) and then the caching decorator,
+wired to that provider's `HttpClient` and its rate-limit retry handler. The
+other provider is not registered at all. Every setting is read before
+anything is registered, so a bad one leaves the service collection as it
+was. It also registers the persistence services over the
 [shared database](#data-storage): the EF Core context, and the watchlist, portfolio and
 alert repositories and services, and the alert evaluator. The clock the portfolio and alert rules read is
 `TimeProvider.System`, registered as a singleton unless a `TimeProvider` is
@@ -452,12 +542,18 @@ reference `CryptoStuff.Composition` to call it.
 The persistence services are scoped: the API gets a fresh set per request,
 and the CLI resolves its services from one scope per invocation.
 
-If `CoinGecko:ApiKey` is missing or blank, `AddCryptoStuff` throws
-immediately — before it returns, so before whichever host calls it starts
-serving anything — with:
+If the selected provider's API key is missing or blank, `AddCryptoStuff`
+throws immediately — before it returns, so before whichever host calls it
+starts serving anything — with, for CoinGecko:
 
 ```
 CoinGecko API key is missing. Set it locally by running 'dotnet user-secrets set CoinGecko:ApiKey <your-api-key>' from the host project directory, or set the CoinGecko__ApiKey environment variable in deployment.
+```
+
+or, for CoinMarketCap:
+
+```
+CoinMarketCap API key is missing. Set it locally by running 'dotnet user-secrets set CoinMarketCap:ApiKey <your-api-key>' from the host project directory, or set the CoinMarketCap__ApiKey environment variable in deployment.
 ```
 
 To resolve it locally, from either host project directory:
@@ -465,6 +561,11 @@ To resolve it locally, from either host project directory:
 ```bash
 dotnet user-secrets set CoinGecko:ApiKey <your-api-key>
 ```
+
+with `CoinMarketCap:ApiKey` in its place for CoinMarketCap. The other
+provider's key is not read, so it may be missing. An unsupported
+`MarketData:Provider` or a `CoinMarketCap:DetailCurrencies` with a blank entry
+fails the same way; see [Configuration](#configuration).
 
 `AddCryptoStuff` likewise fails immediately when the database connection
 string cannot be resolved — see [Data storage](#data-storage).
@@ -699,8 +800,8 @@ as long as no change takes a coin past the limit that was within it.
 Valuing a portfolio joins the [cost-basis](#cost-basis) positions with live
 prices. Core makes one price lookup, for the coins the portfolio still holds,
 priced in the portfolio's own currency (through
-[`KnownCoinPrices`](#missing-identifiers), so it asks coin by coin only when
-the market data provider reports one of them unknown). A portfolio that holds nothing,
+[`KnownCoinPrices`](#missing-identifiers), so a coin the market data provider
+no longer knows is left unpriced rather than failing the lookup). A portfolio that holds nothing,
 whether it is empty or every position is closed, makes no upstream call. Each
 coin in the valuation reports:
 
@@ -785,10 +886,10 @@ One evaluation:
 1. Loads the armed alerts. With none, it makes no upstream call and reports
    nothing triggered.
 2. Makes one price lookup for every coin and currency the armed alerts need,
-   however many alerts there are. Only if the market data provider reports one of those coins
-   as unknown does it then look up each coin on its own, in those same
-   currencies, to tell the coins the provider still knows from the ones it does
-   not (through [`KnownCoinPrices`](#missing-identifiers)).
+   however many alerts there are, with a coin the market data provider no
+   longer knows left without a price rather than failing the lookup (through
+   [`KnownCoinPrices`](#missing-identifiers)). CoinMarketCap's adapter makes
+   one more, rejected, call for each such coin.
 3. Triggers each alert whose price meets it, inclusively: at or above the
    threshold for `above`, at or below it for `below`. An alert whose price has
    not reached it stays armed and is checked again by the next evaluation.
@@ -815,8 +916,7 @@ can trigger on the next evaluation that finds their price past the threshold.
 **When something goes wrong.** An upstream failure, such as `RateLimited`,
 `RequestTimedOut`, or `UpstreamUnavailable` when the market data provider cannot be reached
 at all, fails the evaluation with that code and leaves every alert
-armed, so the next evaluation simply tries again; that includes a failure while
-looking coins up one at a time. An alert the provider gives no price for, because
+armed, so the next evaluation simply tries again. An alert the provider gives no price for, because
 it no longer knows the coin or no longer quotes it in the alert's currency,
 does not hold up the others: the evaluation checks every alert it could price
 and reports the rest as unpriced. A price below zero counts as no price here
@@ -865,6 +965,17 @@ Alerts:EvaluationSeconds is set to '1.5', which is not a whole number of seconds
 
 Only the API reads the setting (through `AddAlertEvaluationSchedule`); the CLI
 never evaluates in the background, so a bad value there does not stop it.
+
+With CoinMarketCap selected, the default overspends the Basic plan. Each
+evaluation makes one `quotes/latest` call, at 1 credit, per distinct currency
+among the armed alerts (see [Rate limiting](#rate-limiting)), so every 60
+seconds is about 43,200 credits a month for a single currency, almost three
+times Basic's 15,000. Raise `Alerts:EvaluationSeconds` to about 180 seconds
+for each distinct alert currency, such as 180 for alerts all in `usd` or 360
+for `usd` and `eur`, which spends about 14,400 credits a month; that leaves
+little for anything else, so raise it further for every other use of the key,
+from the CLI or the API's other routes. An evaluation with no armed alerts
+makes no call.
 
 Each alert a background evaluation triggers is logged at `Information`, giving
 the alert's id, its coin, the price that met it, and its condition:
@@ -1082,7 +1193,7 @@ another offset comes back converted to UTC.
 | Code | Meaning |
 |---|---|
 | `0` | The command completed successfully. |
-| `1` | No command or an unrecognized command, the wrong number of arguments, an input validation failure, a market data provider failure (see [Error codes](#error-codes)), a startup configuration error (a missing or invalid `CoinGecko:ApiKey`/`CoinGecko:CacheSeconds`, see [Registration](#registration), or an unresolvable database connection string, see [Data storage](#data-storage)), or, for a command that uses the database, a database that could not be opened or migrated, that holds data this version cannot read, or that another writer kept locked (see [Data storage](#data-storage)). |
+| `1` | No command or an unrecognized command, the wrong number of arguments, an input validation failure, a market data provider failure (see [Error codes](#error-codes)), a startup configuration error (an unsupported `MarketData:Provider`, a missing API key for the selected provider, `CoinGecko:ApiKey` or `CoinMarketCap:ApiKey`, an invalid `MarketData:CacheSeconds` or `CoinMarketCap:DetailCurrencies`, or a leftover `CoinGecko:CacheSeconds`, see [Registration](#registration), or an unresolvable database connection string, see [Data storage](#data-storage)), or, for a command that uses the database, a database that could not be opened or migrated, that holds data this version cannot read, or that another writer kept locked (see [Data storage](#data-storage)). |
 | `2` | `alert check --exit-code` triggered at least one alert. Without `--exit-code`, `alert check` exits `0` whether or not anything triggered. |
 | `130` | The command was canceled (Ctrl+C) before it completed. |
 
@@ -1348,7 +1459,7 @@ never gives it to another transaction, even after this one is deleted.
 | `GET /portfolios/{id}/transactions/{txId}` | `200` with `ETag` | The one transaction, shaped as in the portfolio's list; the `ETag` is the portfolio's, the one this URI's `PUT` and `DELETE` take |
 | `PUT /portfolios/{id}/transactions/{txId}` | `200` with `ETag` | The portfolio; the transaction keeps its id and sequence |
 | `DELETE /portfolios/{id}/transactions/{txId}` | `200` with `ETag` | The portfolio, without the transaction |
-| `GET /portfolios/{id}/valuation` | `200` | A [valuation](#valuation), each coin with its exact `allocationPercent`: one market data provider call for the coins still held, more only when one of them is unknown; a coin the provider gives no price for is [left unpriced](#unpriced-coins) |
+| `GET /portfolios/{id}/valuation` | `200` | A [valuation](#valuation), each coin with its exact `allocationPercent`: one market data provider lookup for the coins still held; a coin the provider gives no price for is [left unpriced](#unpriced-coins) |
 
 #### `ETag` and `If-Match`
 
@@ -1530,10 +1641,17 @@ docker run --detach --name cryptostuff-api \
 curl -s http://127.0.0.1:8080/watchlists -H 'X-Api-Key: <your-api-key>'
 ```
 
-- **Environment.** `CoinGecko__ApiKey` and `Api__Key` must be supplied when
-  the container is run; neither is in the image. Every other setting in
+To call CoinMarketCap instead, replace the `CoinGecko__ApiKey` line with
+`--env MarketData__Provider=coinmarketcap` and
+`--env CoinMarketCap__ApiKey=<your-coinmarketcap-api-key>`.
+
+- **Environment.** `Api__Key` and the selected provider's API key
+  (`CoinGecko__ApiKey` by default, `CoinMarketCap__ApiKey` with
+  `MarketData__Provider=coinmarketcap`) must be supplied when the container
+  is run; neither is in the image. Every other setting in
   [Configuration](#configuration) and [Background evaluation](#background-evaluation)
-  (`Alerts__EvaluationSeconds`, `PathBase`, …) is passed the same way. The
+  (`MarketData__Provider`, `Alerts__EvaluationSeconds`, `PathBase`, …) is
+  passed the same way. The
   image runs in the `Production` environment, so `GET /scalar/v1` is not
   mapped; `GET /openapi/v1.json` is.
 - **Volume.** The image sets `ConnectionStrings__CryptoStuff` to

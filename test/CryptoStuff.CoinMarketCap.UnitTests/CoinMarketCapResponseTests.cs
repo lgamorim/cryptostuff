@@ -29,14 +29,14 @@ public class CoinMarketCapResponseTests
     [Fact]
     public void Should_CarryStatusCodeAndCoinMarketCapError_When_CreatedViaFailure()
     {
-        var response = CoinMarketCapResponse<string>.Failure(HttpStatusCode.BadRequest, 400, "Invalid value for \"slug\"");
+        var response = CoinMarketCapResponse<string>.Failure(HttpStatusCode.BadRequest, 400, "Invalid value for 'slug'");
 
         response.IsSuccess.Should().BeFalse();
         response.IsTimeout.Should().BeFalse();
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.Value.Should().BeNull();
         response.ErrorCode.Should().Be(400);
-        response.ErrorMessage.Should().Be("Invalid value for \"slug\"");
+        response.ErrorMessage.Should().Be("Invalid value for 'slug'");
     }
 
     [Fact]

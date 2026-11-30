@@ -187,33 +187,6 @@ public class AlertEvaluatorTests
     }
 
     [Theory]
-    [InlineData(ServiceErrorCode.RateLimited)]
-    [InlineData(ServiceErrorCode.RequestTimedOut)]
-    [InlineData(ServiceErrorCode.UpstreamUnavailable)]
-    public async Task Should_PropagateErrorAndTriggerNothing_When_AskingForOneCoinFails(ServiceErrorCode errorCode)
-    {
-        var (repository, upstream, _, evaluator) = CreateSut();
-        var priced = SeedAlert(repository, "bitcoin");
-        var failing = SeedAlert(repository, "ethereum");
-        SeedAlert(repository, "gone-coin");
-        upstream.PricesResultFor = query => query.CoinIds switch
-        {
-            ["bitcoin"] => Prices(("bitcoin", "usd", 150m)),
-            ["ethereum"] => ServiceResult<CoinPriceView>.Failure(errorCode, "upstream said no"),
-            _ => ServiceResult<CoinPriceView>.Failure(ServiceErrorCode.NotFound),
-        };
-
-        var result = await evaluator.EvaluateAsync(CancellationToken.None);
-
-        result.IsSuccess.Should().BeFalse();
-        result.ErrorCode.Should().Be(errorCode);
-        result.ErrorDetail.Should().Be("upstream said no");
-        priced.State.Should().Be(AlertState.Armed);
-        failing.State.Should().Be(AlertState.Armed);
-        repository.SaveChangesCallCount.Should().Be(0);
-    }
-
-    [Theory]
     [InlineData("coin")]
     [InlineData("currency")]
     public async Task Should_TriggerPricedAlertAndReportTheOtherUnpricedWithoutAskingAgain_When_PriceIsMissingFromResponse(string missing)

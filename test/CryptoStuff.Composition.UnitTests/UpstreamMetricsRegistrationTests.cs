@@ -13,8 +13,8 @@ namespace CryptoStuff.Composition.UnitTests;
 /// hands the container's <see cref="IMeterFactory"/> to every recorder. Each
 /// test registers its own <see cref="RecordingMeterFactory"/> before
 /// <c>AddCryptoStuff</c> (whose <c>AddMetrics</c> only adds one when none is
-/// registered), and swaps the CoinGecko client's primary handler for a
-/// scripted one, so no request leaves the process. That same seam also checks
+/// registered), and swaps the selected provider's client's primary handler
+/// for a scripted one, so no request leaves the process. That same seam also checks
 /// that a send getting no response ends, through the composed pipeline, as
 /// <see cref="ServiceErrorCode.UpstreamUnavailable"/>.
 /// </summary>
@@ -24,14 +24,21 @@ public sealed class UpstreamMetricsRegistrationTests : IDisposable
 
     public void Dispose() => _meterFactory.Dispose();
 
-    private ServiceProvider BuildProvider(SequencedHttpMessageHandler primaryHandler)
+    private ServiceProvider BuildProvider(SequencedHttpMessageHandler primaryHandler, string marketDataProvider = "coingecko")
     {
         var services = new ServiceCollection();
         services.AddSingleton<IMeterFactory>(_meterFactory);
         services.AddCryptoStuff(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["CoinGecko:ApiKey"] = "test-api-key" })
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["MarketData:Provider"] = marketDataProvider,
+                ["CoinGecko:ApiKey"] = "test-api-key",
+                ["CoinMarketCap:ApiKey"] = "test-api-key",
+            })
             .Build());
-        services.AddHttpClient(CryptoStuffServiceCollectionExtensions.HttpClientName)
+        services.AddHttpClient(marketDataProvider == "coinmarketcap"
+                ? CryptoStuffServiceCollectionExtensions.CoinMarketCapHttpClientName
+                : CryptoStuffServiceCollectionExtensions.CoinGeckoHttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => primaryHandler);
         return services.BuildServiceProvider();
     }
@@ -53,32 +60,40 @@ public sealed class UpstreamMetricsRegistrationTests : IDisposable
             .Which.Tags.Should().Contain("result", "miss");
     }
 
-    [Fact]
-    public async Task Should_RecordRequestOnRegisteredMeterFactory_When_CoinRequestedThroughRegisteredService()
+    [Theory]
+    [InlineData("coingecko")]
+    [InlineData("coinmarketcap")]
+    public async Task Should_RecordRequestUnderTheSelectedProviderOnRegisteredMeterFactory_When_CoinRequestedThroughRegisteredService(string marketDataProvider)
     {
-        using var provider = BuildProvider(SequencedHttpMessageHandler.ReturningInOrder(NotFound));
+        using var provider = BuildProvider(SequencedHttpMessageHandler.ReturningInOrder(NotFound), marketDataProvider);
         var service = provider.GetRequiredService<ICryptocurrencyService>();
 
         await service.GetCoinAsync(new CoinQuery { CoinId = "bitcoin" }, CancellationToken.None);
 
         MeasurementsOf("cryptostuff.upstream.requests").Should().ContainSingle()
-            .Which.Tags.Should().Contain("outcome", "not_found");
+            .Which.Tags.Should().Contain("outcome", "not_found")
+            .And.Contain("provider", marketDataProvider);
     }
 
-    [Fact]
-    public async Task Should_RecordRetryOnRegisteredMeterFactory_When_RegisteredClientIsRateLimitedOnce()
+    [Theory]
+    [InlineData("coingecko")]
+    [InlineData("coinmarketcap")]
+    public async Task Should_RecordRetryUnderTheSelectedProviderOnRegisteredMeterFactory_When_RegisteredClientIsRateLimitedOnce(string marketDataProvider)
     {
         // Retry-After: 0 makes the handler's real-clock delay zero-length.
-        using var provider = BuildProvider(SequencedHttpMessageHandler.ReturningInOrder(
-            () => new HttpResponseMessage(HttpStatusCode.TooManyRequests) { Headers = { RetryAfter = new RetryConditionHeaderValue(TimeSpan.Zero) } },
-            NotFound));
+        using var provider = BuildProvider(
+            SequencedHttpMessageHandler.ReturningInOrder(
+                () => new HttpResponseMessage(HttpStatusCode.TooManyRequests) { Headers = { RetryAfter = new RetryConditionHeaderValue(TimeSpan.Zero) } },
+                NotFound),
+            marketDataProvider);
         var service = provider.GetRequiredService<ICryptocurrencyService>();
 
         await service.GetCoinAsync(new CoinQuery { CoinId = "bitcoin" }, CancellationToken.None);
 
         MeasurementsOf("cryptostuff.upstream.retries").Should().ContainSingle()
-            .Which.Tags.Should().Contain("provider", "coingecko");
-        MeasurementsOf("cryptostuff.upstream.requests").Should().ContainSingle();
+            .Which.Tags.Should().Contain("provider", marketDataProvider);
+        MeasurementsOf("cryptostuff.upstream.requests").Should().ContainSingle()
+            .Which.Tags.Should().Contain("provider", marketDataProvider);
     }
 
     [Fact]

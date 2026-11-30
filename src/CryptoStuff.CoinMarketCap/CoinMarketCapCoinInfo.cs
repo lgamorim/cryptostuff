@@ -4,8 +4,9 @@ namespace CryptoStuff.CoinMarketCap;
 
 /// <summary>
 /// One coin's metadata, as <c>v2/cryptocurrency/info</c> returns it.
-/// CoinMarketCap's documentation does not settle whether a slug lookup is
-/// keyed by slug or by the coin's numeric id, so match a value by its
+/// The answer is keyed by the coin's numeric id, for a slug lookup as for an
+/// address lookup, as Milestone `8.7`'s live run saw, which CoinMarketCap's
+/// documentation does not promise, so match a value by its
 /// <see cref="Slug"/> or <see cref="Id"/>, never by its key. The <c>required</c>
 /// members, here and in the contract types beneath it, are the ones a caller
 /// reads; a body that lacks one fails to deserialize.

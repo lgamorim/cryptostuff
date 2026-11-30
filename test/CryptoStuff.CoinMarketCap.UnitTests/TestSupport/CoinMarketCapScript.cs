@@ -27,7 +27,7 @@ internal static class CoinMarketCapScript
 
     /// <summary>CoinMarketCap's answer to a currency it does not convert to.</summary>
     public static CoinMarketCapResponse<IReadOnlyList<CoinMarketCapLatestQuote>> RejectedCurrency(string currency) =>
-        LatestFailure(HttpStatusCode.BadRequest, $"Invalid value for \"convert\": \"{currency}\"");
+        LatestFailure(HttpStatusCode.BadRequest, $"Invalid value for 'convert': '{currency}'");
 
     /// <summary>A successful <c>info</c> answer holding <paramref name="coins"/>, keyed by numeric id.</summary>
     public static CoinMarketCapResponse<IReadOnlyDictionary<string, CoinMarketCapCoinInfo>> Info(params CoinMarketCapCoinInfo[] coins) =>
@@ -50,9 +50,13 @@ internal static class CoinMarketCapScript
         string? logo = null) =>
         new() { Id = id, Slug = slug, Name = name, Symbol = symbol, Description = description, Logo = logo, ContractAddresses = contracts };
 
-    /// <summary>A contract address on the platform whose coin's slug is <paramref name="platformSlug"/>.</summary>
-    public static CoinMarketCapContractAddress Contract(string address, string platformSlug) =>
-        new() { Address = address, Platform = new CoinMarketCapContractPlatform { Coin = new CoinMarketCapPlatformCoin { Slug = platformSlug } } };
+    /// <summary>A contract address on the platform CoinMarketCap names <paramref name="platformName"/>.</summary>
+    public static CoinMarketCapContractAddress Contract(string address, string platformName) =>
+        new() { Address = address, Platform = new CoinMarketCapContractPlatform { Name = platformName } };
+
+    /// <summary>CoinMarketCap's answer to an address it does not know, which it rejects as an invalid slug.</summary>
+    public static CoinMarketCapResponse<IReadOnlyDictionary<string, CoinMarketCapCoinInfo>> RejectedAddress() =>
+        InfoFailure(HttpStatusCode.BadRequest, "Invalid value for 'slug': 'null'");
 
     /// <summary>A failed <c>info</c> answer.</summary>
     public static CoinMarketCapResponse<IReadOnlyDictionary<string, CoinMarketCapCoinInfo>> InfoFailure(HttpStatusCode statusCode, string? errorMessage = null) =>

@@ -10,9 +10,12 @@ public static class CoinMarketCapClientExtensions
 {
     /// <summary>
     /// Calls <c>v3/cryptocurrency/quotes/latest</c> for the given slugs and
-    /// currencies, with <c>skip_invalid=true</c>, so a slug CoinMarketCap does
-    /// not know is left out of the result instead of failing the call. The
-    /// result lists each coin found with its quote in each currency.
+    /// currencies. The result lists each coin with its quote in each currency.
+    /// It sends <c>skip_invalid=true</c>, which CoinMarketCap documents as
+    /// leaving an unknown slug out, but Milestone `8.7`'s live run found it
+    /// ignored for slugs: any unknown slug fails the call with a `400`
+    /// worded <c>Invalid value for 'slug': '&lt;slug&gt;'</c>, naming the first
+    /// unknown slug alone.
     /// </summary>
     public static Task<CoinMarketCapResponse<IReadOnlyList<CoinMarketCapLatestQuote>>> GetLatestQuotesAsync(
         this ICoinMarketCapClient client,
@@ -55,8 +58,9 @@ public static class CoinMarketCapClientExtensions
     /// series of the coin with CoinMarketCap's numeric <paramref name="id"/>,
     /// in one currency, between two instants sent as Unix seconds. It also
     /// sends a <c>count</c> of one point per day in that range, end day
-    /// included, since the endpoint documents a default of 10 points and does
-    /// not say a range overrides it. It takes
+    /// included, since the endpoint documents a default of 10 points; the
+    /// live run found the range decides instead, one point a day at midnight
+    /// UTC whatever <c>count</c> says. It takes
     /// the numeric id, not a slug, because the endpoint documents no
     /// <c>slug</c> parameter; the id is on every coin
     /// <see cref="GetLatestQuotesAsync"/> and the info calls return. The

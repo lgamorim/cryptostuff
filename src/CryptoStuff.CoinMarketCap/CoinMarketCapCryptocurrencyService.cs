@@ -23,20 +23,25 @@ public sealed class CoinMarketCapCryptocurrencyService(
     /// <inheritdoc />
     /// <remarks>
     /// One <c>quotes/latest</c> call per currency, with every coin in each, as
-    /// <see cref="CoinMarketCapLatestQuoteReader"/> describes. An id that is
-    /// another coin's override slug is no coin CoinMarketCap is asked for, so
-    /// it fails the result as a missing coin does, with no call made. A price
-    /// below zero is passed on as it is.
+    /// <see cref="CoinMarketCapLatestQuoteReader"/> describes, which also
+    /// drops each unknown coin and asks again when the query skips unknown
+    /// coins. An id that is another coin's override slug is no coin
+    /// CoinMarketCap is asked for, so it fails the result as a missing coin
+    /// does, with no call made, or, when the query skips unknown coins, is
+    /// listed without amounts and left out of the calls. A price below zero is
+    /// passed on as it is.
     /// </remarks>
     public async Task<ServiceResult<CoinPriceView>> GetPricesAsync(CoinPriceQuery query, CancellationToken cancellationToken)
     {
-        if (SlugsByRequestedId(query.CoinIds) is not { } slugById)
+        var slugById = SlugsByRequestedId(query.CoinIds);
+        if (!query.SkipUnknownCoins && query.CoinIds.Any(coinId => !slugById.ContainsKey(coinId)))
         {
             return ServiceResult<CoinPriceView>.Failure(ServiceErrorCode.NotFound);
         }
 
         // No two ids share a slug, so each slug is asked for once.
-        var read = await CoinMarketCapLatestQuoteReader.ReadAsync(client, slugById.Values, query.VsCurrencies, cancellationToken);
+        var read = await CoinMarketCapLatestQuoteReader.ReadAsync(
+            client, slugById.Values, query.VsCurrencies, query.SkipUnknownCoins, cancellationToken);
         if (read.ErrorCode is { } errorCode)
         {
             return ServiceResult<CoinPriceView>.Failure(errorCode, read.ErrorDetail);
@@ -48,7 +53,13 @@ public sealed class CoinMarketCapCryptocurrencyService(
         return ServiceResult<CoinPriceView>.Success(new CoinPriceView
         {
             Coins = query.CoinIds
-                .Select(coinId => new CoinPrice { CoinId = coinId, Amounts = AmountsOf(coins[slugById[coinId]], query.VsCurrencies) })
+                .Select(coinId => new CoinPrice
+                {
+                    CoinId = coinId,
+                    Amounts = slugById.TryGetValue(coinId, out var slug) && coins.TryGetValue(slug, out var coin)
+                        ? AmountsOf(coin, query.VsCurrencies)
+                        : [],
+                })
                 .ToArray(),
         });
     }
@@ -56,7 +67,7 @@ public sealed class CoinMarketCapCryptocurrencyService(
     /// <inheritdoc />
     /// <remarks>
     /// A query naming no addresses succeeds with none and makes no call. The
-    /// platform must be one <see cref="CoinMarketCapIds.PlatformSlugs"/> lists,
+    /// platform must be one <see cref="CoinMarketCapIds.PlatformNames"/> lists,
     /// otherwise the result is <see cref="ServiceErrorCode.NotFound"/> with no
     /// call made. Each address resolves through
     /// <see cref="CoinMarketCapContractResolver"/>, and the coins they resolve
@@ -70,7 +81,7 @@ public sealed class CoinMarketCapCryptocurrencyService(
             return ServiceResult<TokenPriceView>.Success(new TokenPriceView { Tokens = [] });
         }
 
-        var platform = CoinMarketCapIds.PlatformSlugOf(query.Platform);
+        var platform = CoinMarketCapIds.PlatformNameOf(query.Platform);
         if (platform.ErrorCode is { } platformError)
         {
             return ServiceResult<TokenPriceView>.Failure(platformError, platform.ErrorDetail);
@@ -88,7 +99,7 @@ public sealed class CoinMarketCapCryptocurrencyService(
         // `!` is safe, as above.
         var slugByAddress = resolved.Value!;
         var read = await CoinMarketCapLatestQuoteReader.ReadAsync(
-            client, slugByAddress.Values.Distinct(StringComparer.Ordinal).ToArray(), query.VsCurrencies, cancellationToken);
+            client, slugByAddress.Values.Distinct(StringComparer.Ordinal).ToArray(), query.VsCurrencies, skipUnknownCoins: false, cancellationToken);
         if (read.ErrorCode is { } readError)
         {
             return ServiceResult<TokenPriceView>.Failure(readError, read.ErrorDetail);
@@ -131,7 +142,7 @@ public sealed class CoinMarketCapCryptocurrencyService(
             return ServiceResult<CoinMarketChartView>.Failure(ServiceErrorCode.NotFound);
         }
 
-        var read = await CoinMarketCapLatestQuoteReader.ReadAsync(client, [slug], [IdLookupCurrency], cancellationToken);
+        var read = await CoinMarketCapLatestQuoteReader.ReadAsync(client, [slug], [IdLookupCurrency], skipUnknownCoins: false, cancellationToken);
         if (read.ErrorCode is { } readError)
         {
             return ServiceResult<CoinMarketChartView>.Failure(readError, read.ErrorDetail);
@@ -175,7 +186,7 @@ public sealed class CoinMarketCapCryptocurrencyService(
             return ServiceResult<CoinView>.Failure(ServiceErrorCode.NotFound);
         }
 
-        var read = await CoinMarketCapLatestQuoteReader.ReadAsync(client, [slug], options.DetailCurrencies, cancellationToken);
+        var read = await CoinMarketCapLatestQuoteReader.ReadAsync(client, [slug], options.DetailCurrencies, skipUnknownCoins: false, cancellationToken);
         if (read.ErrorCode is { } readError)
         {
             return ServiceResult<CoinView>.Failure(readError, read.ErrorDetail);
@@ -214,17 +225,13 @@ public sealed class CoinMarketCapCryptocurrencyService(
         Task.FromResult(ServiceResult<CoinDeveloperDataView>.Failure(ServiceErrorCode.Unsupported, "CoinMarketCap provides no developer data."));
 
     /// <summary>
-    /// Each distinct requested coin id with the slug it is asked for as, or
-    /// null when any id has no slug, being another coin's override slug.
+    /// Each distinct requested coin id that has a slug, with the slug it is
+    /// asked for as; an id that is another coin's override slug has none.
     /// </summary>
-    private static Dictionary<string, string>? SlugsByRequestedId(IEnumerable<string> coinIds)
-    {
-        var requested = coinIds.Distinct(StringComparer.Ordinal).ToArray();
-        var slugById = CoinMarketCapIds.RequestedCoinIdsBySlug(requested)
+    private static Dictionary<string, string> SlugsByRequestedId(IEnumerable<string> coinIds) =>
+        CoinMarketCapIds.RequestedCoinIdsBySlug(coinIds)
             .SelectMany(group => group, (group, coinId) => (CoinId: coinId, Slug: group.Key))
             .ToDictionary(pair => pair.CoinId, pair => pair.Slug, StringComparer.Ordinal);
-        return slugById.Count == requested.Length ? slugById : null;
-    }
 
     /// <summary>
     /// A coin's price in each of <paramref name="currencies"/> that it has one

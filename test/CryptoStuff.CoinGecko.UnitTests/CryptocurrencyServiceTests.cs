@@ -53,6 +53,47 @@ public class CryptocurrencyServiceTests
     }
 
     [Fact]
+    public async Task Should_ListAnOmittedCoinWithoutAmountsInQueryOrder_When_UnknownCoinsAreSkipped()
+    {
+        var matrix = new Dictionary<string, Dictionary<string, decimal>>
+        {
+            ["bitcoin"] = new() { ["usd"] = 50000m },
+        };
+        var client = new FakeCoinGeckoClient(CoinGeckoResponse<Dictionary<string, Dictionary<string, decimal>>>.Success(matrix, HttpStatusCode.OK));
+        var service = new CryptocurrencyService(client);
+        var query = new CoinPriceQuery { CoinIds = ["gone-coin", "bitcoin"], VsCurrencies = ["usd"], SkipUnknownCoins = true };
+
+        var result = await service.GetPricesAsync(query, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        // `!` is safe: the assertion above fails the test unless the result
+        // succeeded, and a successful result always carries its value.
+        result.Value!.Coins.Should().BeEquivalentTo(
+            [
+                new CoinPrice { CoinId = "gone-coin", Amounts = [] },
+                new CoinPrice { CoinId = "bitcoin", Amounts = [new CurrencyAmount { Currency = "usd", Amount = 50000m }] },
+            ],
+            options => options.WithStrictOrdering());
+    }
+
+    [Fact]
+    public async Task Should_ListEveryCoinWithoutAmounts_When_UnknownCoinsAreSkippedAndTheMatrixIsNull()
+    {
+        var client = new FakeCoinGeckoClient(CoinGeckoResponse<Dictionary<string, Dictionary<string, decimal>>>.Success(null, HttpStatusCode.OK));
+        var service = new CryptocurrencyService(client);
+        var query = new CoinPriceQuery { CoinIds = ["bitcoin", "ethereum"], VsCurrencies = ["usd"], SkipUnknownCoins = true };
+
+        var result = await service.GetPricesAsync(query, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        // `!` is safe: the assertion above fails the test unless the result
+        // succeeded, and a successful result always carries its value.
+        result.Value!.Coins.Should().BeEquivalentTo(
+            [new CoinPrice { CoinId = "bitcoin", Amounts = [] }, new CoinPrice { CoinId = "ethereum", Amounts = [] }],
+            options => options.WithStrictOrdering());
+    }
+
+    [Fact]
     public async Task Should_ReturnFailureWithNotFound_When_GetPricesAsyncAllRequestedCoinIdsAreMissing()
     {
         var matrix = new Dictionary<string, Dictionary<string, decimal>>();

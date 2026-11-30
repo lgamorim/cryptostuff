@@ -14,7 +14,7 @@ public class RateLimitRetryHandlerTests
     [Fact]
     public void Should_ThrowArgumentOutOfRangeException_When_MaxRetryAttemptsIsNegative()
     {
-        var act = () => new RateLimitRetryHandler(maxRetryAttempts: -1, TimeSpan.FromSeconds(1));
+        var act = () => new RateLimitRetryHandler("coingecko", maxRetryAttempts: -1, TimeSpan.FromSeconds(1));
 
         act.Should().Throw<ArgumentOutOfRangeException>();
     }
@@ -22,7 +22,7 @@ public class RateLimitRetryHandlerTests
     [Fact]
     public void Should_ThrowArgumentOutOfRangeException_When_ConstantBackoffIsNegative()
     {
-        var act = () => new RateLimitRetryHandler(maxRetryAttempts: 1, TimeSpan.FromSeconds(-1));
+        var act = () => new RateLimitRetryHandler("coingecko", maxRetryAttempts: 1, TimeSpan.FromSeconds(-1));
 
         act.Should().Throw<ArgumentOutOfRangeException>();
     }
@@ -31,7 +31,7 @@ public class RateLimitRetryHandlerTests
     public async Task Should_SendExactlyOnce_When_MaxRetryAttemptsIsZero()
     {
         var handler = SequencedHttpMessageHandler.ReturningInOrder(() => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 0, TimeSpan.FromSeconds(1)) { InnerHandler = handler };
+        using var sut = new RateLimitRetryHandler("coingecko", maxRetryAttempts: 0, TimeSpan.FromSeconds(1)) { InnerHandler = handler };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
 
@@ -47,7 +47,7 @@ public class RateLimitRetryHandlerTests
         var handler = SequencedHttpMessageHandler.ReturningInOrder(
             () => new HttpResponseMessage(HttpStatusCode.TooManyRequests),
             () => new HttpResponseMessage(HttpStatusCode.OK));
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 1, TimeSpan.Zero) { InnerHandler = handler };
+        using var sut = new RateLimitRetryHandler("coingecko", maxRetryAttempts: 1, TimeSpan.Zero) { InnerHandler = handler };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
 
@@ -63,7 +63,7 @@ public class RateLimitRetryHandlerTests
     public async Task Should_ReturnResponse_When_FirstAttemptSucceeds()
     {
         var handler = SequencedHttpMessageHandler.ReturningInOrder(() => new HttpResponseMessage(HttpStatusCode.OK));
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 1, TimeSpan.FromSeconds(1)) { InnerHandler = handler };
+        using var sut = new RateLimitRetryHandler("coingecko", maxRetryAttempts: 1, TimeSpan.FromSeconds(1)) { InnerHandler = handler };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
 
@@ -77,7 +77,7 @@ public class RateLimitRetryHandlerTests
     public async Task Should_ReturnResponseUnchanged_When_StatusCodeIsNotTooManyRequests()
     {
         var handler = SequencedHttpMessageHandler.ReturningInOrder(() => new HttpResponseMessage(HttpStatusCode.InternalServerError));
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 3, TimeSpan.FromSeconds(1)) { InnerHandler = handler };
+        using var sut = new RateLimitRetryHandler("coingecko", maxRetryAttempts: 3, TimeSpan.FromSeconds(1)) { InnerHandler = handler };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
 
@@ -96,7 +96,7 @@ public class RateLimitRetryHandlerTests
             () => new HttpResponseMessage(HttpStatusCode.TooManyRequests),
             () => new HttpResponseMessage(HttpStatusCode.OK));
         var timeProvider = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 1, TimeSpan.FromSeconds(1), timeProvider) { InnerHandler = handler };
+        using var sut = new RateLimitRetryHandler("coingecko", maxRetryAttempts: 1, TimeSpan.FromSeconds(1), timeProvider) { InnerHandler = handler };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
 
@@ -118,7 +118,7 @@ public class RateLimitRetryHandlerTests
             () => new HttpResponseMessage(HttpStatusCode.TooManyRequests),
             () => lastResponse = new HttpResponseMessage(HttpStatusCode.TooManyRequests));
         var timeProvider = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 2, TimeSpan.FromSeconds(1), timeProvider) { InnerHandler = handler };
+        using var sut = new RateLimitRetryHandler("coingecko", maxRetryAttempts: 2, TimeSpan.FromSeconds(1), timeProvider) { InnerHandler = handler };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
 
@@ -145,7 +145,7 @@ public class RateLimitRetryHandlerTests
             },
             () => new HttpResponseMessage(HttpStatusCode.OK));
         var timeProvider = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 1, TimeSpan.FromSeconds(1), timeProvider) { InnerHandler = handler };
+        using var sut = new RateLimitRetryHandler("coingecko", maxRetryAttempts: 1, TimeSpan.FromSeconds(1), timeProvider) { InnerHandler = handler };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
 
@@ -174,7 +174,7 @@ public class RateLimitRetryHandlerTests
             },
             () => new HttpResponseMessage(HttpStatusCode.OK));
         var timeProvider = new FakeTimeProvider(now);
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 1, TimeSpan.FromSeconds(1), timeProvider) { InnerHandler = handler };
+        using var sut = new RateLimitRetryHandler("coingecko", maxRetryAttempts: 1, TimeSpan.FromSeconds(1), timeProvider) { InnerHandler = handler };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
 
@@ -201,7 +201,7 @@ public class RateLimitRetryHandlerTests
             },
             () => new HttpResponseMessage(HttpStatusCode.OK));
         var timeProvider = new FakeTimeProvider(now);
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 1, TimeSpan.FromSeconds(1), timeProvider) { InnerHandler = handler };
+        using var sut = new RateLimitRetryHandler("coingecko", maxRetryAttempts: 1, TimeSpan.FromSeconds(1), timeProvider) { InnerHandler = handler };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
 
@@ -219,7 +219,7 @@ public class RateLimitRetryHandlerTests
             () => new HttpResponseMessage(HttpStatusCode.OK));
         var timeProvider = new FakeTimeProvider(DateTimeOffset.UtcNow);
         var constantBackoff = TimeSpan.FromSeconds(2);
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 1, constantBackoff, timeProvider) { InnerHandler = handler };
+        using var sut = new RateLimitRetryHandler("coingecko", maxRetryAttempts: 1, constantBackoff, timeProvider) { InnerHandler = handler };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
 
@@ -241,7 +241,7 @@ public class RateLimitRetryHandlerTests
     public async Task Should_ForwardCancellationToken_When_SendingToInnerHandler()
     {
         var handler = SequencedHttpMessageHandler.ReturningInOrder(() => new HttpResponseMessage(HttpStatusCode.OK));
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 1, TimeSpan.FromSeconds(1)) { InnerHandler = handler };
+        using var sut = new RateLimitRetryHandler("coingecko", maxRetryAttempts: 1, TimeSpan.FromSeconds(1)) { InnerHandler = handler };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
         using var cts = new CancellationTokenSource();
@@ -256,7 +256,7 @@ public class RateLimitRetryHandlerTests
     {
         var handler = SequencedHttpMessageHandler.ReturningInOrder(() => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
         var timeProvider = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 1, TimeSpan.FromSeconds(10), timeProvider) { InnerHandler = handler };
+        using var sut = new RateLimitRetryHandler("coingecko", maxRetryAttempts: 1, TimeSpan.FromSeconds(10), timeProvider) { InnerHandler = handler };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
         using var cts = new CancellationTokenSource();
@@ -279,7 +279,7 @@ public class RateLimitRetryHandlerTests
             () => new HttpResponseMessage(HttpStatusCode.TooManyRequests),
             () => new HttpResponseMessage(HttpStatusCode.OK));
         var timeProvider = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 1, TimeSpan.FromSeconds(1), timeProvider) { InnerHandler = handler };
+        using var sut = new RateLimitRetryHandler("coingecko", maxRetryAttempts: 1, TimeSpan.FromSeconds(1), timeProvider) { InnerHandler = handler };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
         request.Headers.Add("X-Test", "abc");

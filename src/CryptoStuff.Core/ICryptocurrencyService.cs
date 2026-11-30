@@ -16,8 +16,11 @@ public interface ICryptocurrencyService
     /// All or nothing: when the market data provider does not know any one
     /// requested coin, the whole call fails with
     /// <see cref="ServiceErrorCode.NotFound"/>, without naming the coin, and no
-    /// other coin's price comes back; <see cref="KnownCoinPrices.GetKnownCoinPricesAsync"/>
-    /// tells the known coins from the unknown ones. A currency the provider
+    /// other coin's price comes back. With
+    /// <see cref="CoinPriceQuery.SkipUnknownCoins"/> set, as
+    /// <see cref="KnownCoinPrices.GetKnownCoinPricesAsync"/> sets it, every
+    /// requested coin comes back in query order instead, an unknown one
+    /// without amounts. A currency the provider
     /// does not quote a known coin in is no failure: the coin comes back
     /// without an amount in it. A query naming no coins succeeds with none.
     /// </remarks>

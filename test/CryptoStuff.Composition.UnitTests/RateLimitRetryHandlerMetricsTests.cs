@@ -8,6 +8,9 @@ public sealed class RateLimitRetryHandlerMetricsTests : IDisposable
 {
     private static readonly Uri RequestUri = new("https://example.test/coins/bitcoin");
 
+    // Neither real provider's name, so a tag can only come from the constructor argument.
+    private const string ProviderName = "example-provider";
+
     private readonly RecordingMeterFactory _meterFactory = new();
 
     public void Dispose() => _meterFactory.Dispose();
@@ -17,7 +20,7 @@ public sealed class RateLimitRetryHandlerMetricsTests : IDisposable
         "cryptostuff.upstream.retries",
         "{retry}",
         1,
-        new Dictionary<string, object?> { ["provider"] = "coingecko" });
+        new Dictionary<string, object?> { ["provider"] = ProviderName });
 
     private static HttpResponseMessage TooManyRequests() => new(HttpStatusCode.TooManyRequests);
 
@@ -25,7 +28,7 @@ public sealed class RateLimitRetryHandlerMetricsTests : IDisposable
 
     private async Task<HttpResponseMessage> SendAsync(SequencedHttpMessageHandler inner, int maxRetryAttempts)
     {
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts, TimeSpan.Zero, meterFactory: _meterFactory) { InnerHandler = inner };
+        using var sut = new RateLimitRetryHandler(ProviderName, maxRetryAttempts, TimeSpan.Zero, meterFactory: _meterFactory) { InnerHandler = inner };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
         return await invoker.SendAsync(request, CancellationToken.None);
@@ -88,7 +91,7 @@ public sealed class RateLimitRetryHandlerMetricsTests : IDisposable
     {
         var inner = SequencedHttpMessageHandler.ReturningInOrder(TooManyRequests);
         var timeProvider = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 1, TimeSpan.FromSeconds(10), timeProvider, _meterFactory) { InnerHandler = inner };
+        using var sut = new RateLimitRetryHandler(ProviderName, maxRetryAttempts: 1, TimeSpan.FromSeconds(10), timeProvider, _meterFactory) { InnerHandler = inner };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
         using var cts = new CancellationTokenSource();
@@ -129,7 +132,7 @@ public sealed class RateLimitRetryHandlerMetricsTests : IDisposable
                 cts.Cancel();
                 throw new OperationCanceledException(cts.Token);
             });
-        using var sut = new RateLimitRetryHandler(maxRetryAttempts: 3, TimeSpan.Zero, meterFactory: _meterFactory) { InnerHandler = inner };
+        using var sut = new RateLimitRetryHandler(ProviderName, maxRetryAttempts: 3, TimeSpan.Zero, meterFactory: _meterFactory) { InnerHandler = inner };
         using var invoker = new HttpMessageInvoker(sut);
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
 

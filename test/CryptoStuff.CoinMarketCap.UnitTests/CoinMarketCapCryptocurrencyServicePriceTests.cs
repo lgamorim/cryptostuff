@@ -225,7 +225,7 @@ public class CoinMarketCapCryptocurrencyServicePriceTests
     [Theory]
     [InlineData(HttpStatusCode.TooManyRequests, null, ServiceErrorCode.RateLimited)]
     [InlineData(HttpStatusCode.Forbidden, null, ServiceErrorCode.UpstreamUnavailable)]
-    [InlineData(HttpStatusCode.BadRequest, "Invalid value for \"aux\": \"x\"", ServiceErrorCode.UpstreamUnavailable)]
+    [InlineData(HttpStatusCode.BadRequest, "Invalid value for 'aux': 'x'", ServiceErrorCode.UpstreamUnavailable)]
     public async Task Should_FailTheWholeResult_When_AnyOneCallFails(HttpStatusCode statusCode, string? errorMessage, ServiceErrorCode expected)
     {
         var client = new FakeCoinMarketCapClient(LatestByCurrency(new Dictionary<string, object>
@@ -242,7 +242,7 @@ public class CoinMarketCapCryptocurrencyServicePriceTests
     [Fact]
     public async Task Should_ReturnNotFoundAndStopCalling_When_CoinMarketCapRejectsTheSlugs()
     {
-        var client = new FakeCoinMarketCapClient(_ => LatestFailure(HttpStatusCode.BadRequest, "Invalid value for \"slug\": \"not-a-coin\""));
+        var client = new FakeCoinMarketCapClient(_ => LatestFailure(HttpStatusCode.BadRequest, "Invalid value for 'slug': 'not-a-coin'"));
 
         var result = await CreateService(client).GetPricesAsync(Query(["not-a-coin"], ["usd", "eur"]), CancellationToken.None);
 
@@ -256,7 +256,7 @@ public class CoinMarketCapCryptocurrencyServicePriceTests
         var client = new FakeCoinMarketCapClient(LatestByCurrency(new Dictionary<string, object>
         {
             ["XYZ"] = RejectedCurrency("XYZ"),
-            ["USD"] = LatestFailure(HttpStatusCode.BadRequest, "Invalid value for \"slug\": \"not-a-coin\""),
+            ["USD"] = LatestFailure(HttpStatusCode.BadRequest, "Invalid value for 'slug': 'not-a-coin'"),
         }));
 
         var result = await CreateService(client).GetPricesAsync(Query(["not-a-coin"], ["xyz"]), CancellationToken.None);

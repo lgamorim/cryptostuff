@@ -23,7 +23,7 @@ public sealed class NegativePriceGuardRegistrationTests
         services.AddCryptoStuff(new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["CoinGecko:ApiKey"] = "test-api-key" })
             .Build());
-        services.AddHttpClient(CryptoStuffServiceCollectionExtensions.HttpClientName)
+        services.AddHttpClient(CryptoStuffServiceCollectionExtensions.CoinGeckoHttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => SequencedHttpMessageHandler.ReturningInOrder(
                 () => new HttpResponseMessage(HttpStatusCode.OK)
                 {

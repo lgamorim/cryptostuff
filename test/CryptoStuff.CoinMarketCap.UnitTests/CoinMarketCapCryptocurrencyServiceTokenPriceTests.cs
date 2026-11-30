@@ -10,6 +10,7 @@ public class CoinMarketCapCryptocurrencyServiceTokenPriceTests
 {
     private const string UsdcAddress = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
     private const string UsdtAddress = "0xdac17f958d2ee523a2206206994597c13d831ec7";
+    private const string BnbSmartChain = "BNB Smart Chain (BEP20)";
 
     private static CoinMarketCapCryptocurrencyService CreateService(ICoinMarketCapClient client) =>
         new(client, new FakeTimeProvider(), new CoinMarketCapServiceOptions());
@@ -36,8 +37,8 @@ public class CoinMarketCapCryptocurrencyServiceTokenPriceTests
 
     private static Dictionary<string, object> TwoTokens() => new()
     {
-        [UsdcAddress] = Info(InfoCoin("usd-coin", 3408, [Contract(UsdcAddress.ToLowerInvariant(), "ethereum")])),
-        [UsdtAddress] = Info(InfoCoin("tether", 825, [Contract(UsdtAddress, "bnb"), Contract(UsdtAddress, "ethereum")])),
+        [UsdcAddress] = Info(InfoCoin("usd-coin", 3408, [Contract(UsdcAddress.ToLowerInvariant(), "Ethereum")])),
+        [UsdtAddress] = Info(InfoCoin("tether", 825, [Contract(UsdtAddress, BnbSmartChain), Contract(UsdtAddress, "Ethereum")])),
     };
 
     [Fact]
@@ -75,8 +76,8 @@ public class CoinMarketCapCryptocurrencyServiceTokenPriceTests
         var client = new FakeCoinMarketCapClient(Script(
             new Dictionary<string, object>
             {
-                [UsdcAddress] = Info(InfoCoin("usd-coin", 3408, [Contract(lower, "ethereum")])),
-                [lower] = Info(InfoCoin("usd-coin", 3408, [Contract(lower, "ethereum")])),
+                [UsdcAddress] = Info(InfoCoin("usd-coin", 3408, [Contract(lower, "Ethereum")])),
+                [lower] = Info(InfoCoin("usd-coin", 3408, [Contract(lower, "Ethereum")])),
             },
             Latest(Coin("usd-coin", 3408, Quote("USD", 1m)))));
 
@@ -122,14 +123,100 @@ public class CoinMarketCapCryptocurrencyServiceTokenPriceTests
     }
 
     [Fact]
-    public async Task Should_ReturnNotFoundAndStopCalling_When_CoinMarketCapRejectsAnAddress()
+    public async Task Should_ReturnNotFoundAndStopCalling_When_CoinMarketCapRejectsALowerCaseAddress()
     {
         var client = new FakeCoinMarketCapClient(Script(new Dictionary<string, object>
         {
-            [UsdcAddress] = InfoFailure(HttpStatusCode.BadRequest, $"Invalid value for \"address\": \"{UsdcAddress}\""),
+            [UsdtAddress] = RejectedAddress(),
+        }));
+
+        var result = await CreateService(client).GetTokenPricesAsync(Query("ethereum", [UsdtAddress, UsdcAddress], ["usd"]), CancellationToken.None);
+
+        result.ErrorCode.Should().Be(ServiceErrorCode.NotFound);
+        client.RequestUris.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Should_PriceTheAddressKeyedAsRequested_When_ItIsRejectedInMixedCaseButAnsweredLowerCased()
+    {
+        var lower = UsdcAddress.ToLowerInvariant();
+        var client = new FakeCoinMarketCapClient(Script(
+            new Dictionary<string, object>
+            {
+                [UsdcAddress] = RejectedAddress(),
+                [lower] = Info(InfoCoin("usd-coin", 3408, [Contract(lower, "Ethereum")])),
+            },
+            Latest(Coin("usd-coin", 3408, Quote("USD", 0.999m)))));
+
+        var result = await CreateService(client).GetTokenPricesAsync(Query("ethereum", [UsdcAddress], ["usd"]), CancellationToken.None);
+
+        ValueOf(result).Tokens.Should().BeEquivalentTo(
+            [new TokenPrice { ContractAddress = UsdcAddress, Amounts = [new CurrencyAmount { Currency = "usd", Amount = 0.999m }] }]);
+        client.RequestUris.Where(IsInfo).Select(uri => QueryValue(uri, "address")).Should().Equal(UsdcAddress, lower);
+    }
+
+    [Fact]
+    public async Task Should_ReturnNotFoundAndStopCalling_When_TheAddressIsRejectedInMixedCaseAndLowerCased()
+    {
+        var client = new FakeCoinMarketCapClient(Script(new Dictionary<string, object>
+        {
+            [UsdcAddress] = RejectedAddress(),
+            [UsdcAddress.ToLowerInvariant()] = RejectedAddress(),
         }));
 
         var result = await CreateService(client).GetTokenPricesAsync(Query("ethereum", [UsdcAddress, UsdtAddress], ["usd"]), CancellationToken.None);
+
+        result.ErrorCode.Should().Be(ServiceErrorCode.NotFound);
+        client.RequestUris.Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.TooManyRequests, ServiceErrorCode.RateLimited)]
+    [InlineData(HttpStatusCode.Unauthorized, ServiceErrorCode.UpstreamUnavailable)]
+    public async Task Should_FailWithTheMappedCodeAndStopCalling_When_TheLowerCasedRetryFailsOtherwise(HttpStatusCode statusCode, ServiceErrorCode expected)
+    {
+        var client = new FakeCoinMarketCapClient(Script(new Dictionary<string, object>
+        {
+            [UsdcAddress] = RejectedAddress(),
+            [UsdcAddress.ToLowerInvariant()] = InfoFailure(statusCode, null),
+        }));
+
+        var result = await CreateService(client).GetTokenPricesAsync(Query("ethereum", [UsdcAddress, UsdtAddress], ["usd"]), CancellationToken.None);
+
+        result.ErrorCode.Should().Be(expected);
+        client.RequestUris.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Should_PassTheCallersCancellationTokenToTheLowerCasedRetry_When_AMixedCaseAddressIsRejected()
+    {
+        using var cancellationSource = new CancellationTokenSource();
+        var lower = UsdcAddress.ToLowerInvariant();
+        var client = new FakeCoinMarketCapClient(Script(
+            new Dictionary<string, object>
+            {
+                [UsdcAddress] = RejectedAddress(),
+                [lower] = Info(InfoCoin("usd-coin", 3408, [Contract(lower, "Ethereum")])),
+            },
+            Latest(Coin("usd-coin", 3408, Quote("USD", 0.999m)))));
+
+        await CreateService(client).GetTokenPricesAsync(Query("ethereum", [UsdcAddress], ["usd"]), cancellationSource.Token);
+
+        client.CancellationTokens.Should().Equal(cancellationSource.Token, cancellationSource.Token, cancellationSource.Token);
+    }
+
+    [Fact]
+    public async Task Should_NotRetryLowerCased_When_ARejectedMixedCaseAddressIsNotAnEvmOne()
+    {
+        // Solana's base58 addresses are case-sensitive, so lower-casing one
+        // names another address.
+        const string SolanaUsdcMint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+        var client = new FakeCoinMarketCapClient(Script(new Dictionary<string, object>
+        {
+            [SolanaUsdcMint] = RejectedAddress(),
+        }));
+
+        var result = await CreateService(client).GetTokenPricesAsync(Query("solana", [SolanaUsdcMint], ["usd"]), CancellationToken.None);
 
         result.ErrorCode.Should().Be(ServiceErrorCode.NotFound);
         client.RequestUris.Should().ContainSingle();
@@ -140,10 +227,37 @@ public class CoinMarketCapCryptocurrencyServiceTokenPriceTests
     {
         var client = new FakeCoinMarketCapClient(Script(new Dictionary<string, object>
         {
-            [UsdtAddress] = Info(InfoCoin("tether", 825, [Contract(UsdtAddress, "bnb")])),
+            [UsdtAddress] = Info(InfoCoin("tether", 825, [Contract(UsdtAddress, BnbSmartChain)])),
         }));
 
         var result = await CreateService(client).GetTokenPricesAsync(Query("ethereum", [UsdtAddress], ["usd"]), CancellationToken.None);
+
+        result.ErrorCode.Should().Be(ServiceErrorCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Should_PriceTheToken_When_ItIsListedOnBnbSmartChainAndThatPlatformIsRequested()
+    {
+        var client = new FakeCoinMarketCapClient(Script(
+            new Dictionary<string, object> { [UsdtAddress] = Info(InfoCoin("tether", 825, [Contract(UsdtAddress, BnbSmartChain)])) },
+            Latest(Coin("tether", 825, Quote("USD", 1.001m)))));
+
+        var result = await CreateService(client).GetTokenPricesAsync(Query("binance-smart-chain", [UsdtAddress], ["usd"]), CancellationToken.None);
+
+        ValueOf(result).Tokens.Should().ContainSingle().Which.ContractAddress.Should().Be(UsdtAddress);
+    }
+
+    [Fact]
+    public async Task Should_ReturnNotFound_When_TheAddressIsOnlyOnAPlatformSharingTheRequestedOnesCoin()
+    {
+        // opBNB's coin is BNB, as BNB Smart Chain's is, so only the platform's
+        // name tells the two apart.
+        var client = new FakeCoinMarketCapClient(Script(new Dictionary<string, object>
+        {
+            [UsdtAddress] = Info(InfoCoin("tether", 825, [Contract(UsdtAddress, "opBNB")])),
+        }));
+
+        var result = await CreateService(client).GetTokenPricesAsync(Query("binance-smart-chain", [UsdtAddress], ["usd"]), CancellationToken.None);
 
         result.ErrorCode.Should().Be(ServiceErrorCode.NotFound);
     }
@@ -154,7 +268,7 @@ public class CoinMarketCapCryptocurrencyServiceTokenPriceTests
         var client = new FakeCoinMarketCapClient(Script(
             new Dictionary<string, object>
             {
-                [UsdtAddress] = Info(InfoCoin("bridged-tether", 1, [Contract(UsdtAddress, "bnb")]), InfoCoin("tether", 825, [Contract(UsdtAddress, "ethereum")])),
+                [UsdtAddress] = Info(InfoCoin("bridged-tether", 1, [Contract(UsdtAddress, BnbSmartChain)]), InfoCoin("tether", 825, [Contract(UsdtAddress, "Ethereum")])),
             },
             Latest(Coin("tether", 825, Quote("USD", 1.001m)))));
 
@@ -170,7 +284,7 @@ public class CoinMarketCapCryptocurrencyServiceTokenPriceTests
     {
         var client = new FakeCoinMarketCapClient(Script(new Dictionary<string, object>
         {
-            [UsdtAddress] = Info(InfoCoin("tether", 825, [Contract(UsdcAddress, "ethereum")])),
+            [UsdtAddress] = Info(InfoCoin("tether", 825, [Contract(UsdcAddress, "Ethereum")])),
         }));
 
         var result = await CreateService(client).GetTokenPricesAsync(Query("ethereum", [UsdtAddress], ["usd"]), CancellationToken.None);
@@ -191,7 +305,7 @@ public class CoinMarketCapCryptocurrencyServiceTokenPriceTests
     [Theory]
     [InlineData(HttpStatusCode.TooManyRequests, null, ServiceErrorCode.RateLimited)]
     [InlineData(HttpStatusCode.Unauthorized, null, ServiceErrorCode.UpstreamUnavailable)]
-    [InlineData(HttpStatusCode.BadRequest, "Invalid value for \"aux\": \"x\"", ServiceErrorCode.UpstreamUnavailable)]
+    [InlineData(HttpStatusCode.BadRequest, "Invalid value for 'aux': 'x'", ServiceErrorCode.UpstreamUnavailable)]
     public async Task Should_FailWithTheMappedCode_When_AnInfoCallFails(HttpStatusCode statusCode, string? errorMessage, ServiceErrorCode expected)
     {
         var client = new FakeCoinMarketCapClient(Script(new Dictionary<string, object> { [UsdtAddress] = InfoFailure(statusCode, errorMessage) }));
@@ -252,7 +366,7 @@ public class CoinMarketCapCryptocurrencyServiceTokenPriceTests
 
     public static TheoryData<string> NullPoints => new()
     {
-        "info data", "coin", "coin slug", "contract list", "contract", "contract address", "platform", "platform coin", "platform slug",
+        "info data", "coin", "coin slug", "contract list", "contract", "contract address", "platform", "platform name",
     };
 
     [Theory]
@@ -271,13 +385,12 @@ public class CoinMarketCapCryptocurrencyServiceTokenPriceTests
     {
         "info data" => CoinMarketCapResponse<IReadOnlyDictionary<string, CoinMarketCapCoinInfo>>.Success(null, HttpStatusCode.OK),
         "coin" => Info([null!]),
-        "coin slug" => Info(InfoCoin(null!, 825, [Contract(UsdtAddress, "ethereum")])),
+        "coin slug" => Info(InfoCoin(null!, 825, [Contract(UsdtAddress, "Ethereum")])),
         "contract list" => Info(InfoCoin("tether", 825, null)),
         "contract" => Info(InfoCoin("tether", 825, [null!])),
-        "contract address" => Info(InfoCoin("tether", 825, [Contract(null!, "ethereum")])),
+        "contract address" => Info(InfoCoin("tether", 825, [Contract(null!, "Ethereum")])),
         "platform" => Info(InfoCoin("tether", 825, [new CoinMarketCapContractAddress { Address = UsdtAddress, Platform = null! }])),
-        "platform coin" => Info(InfoCoin("tether", 825, [new CoinMarketCapContractAddress { Address = UsdtAddress, Platform = new CoinMarketCapContractPlatform { Coin = null! } }])),
-        "platform slug" => Info(InfoCoin("tether", 825, [Contract(UsdtAddress, null!)])),
+        "platform name" => Info(InfoCoin("tether", 825, [Contract(UsdtAddress, null!)])),
         _ => throw new ArgumentOutOfRangeException(nameof(point), point, "Not a null point the test knows."),
     };
 }

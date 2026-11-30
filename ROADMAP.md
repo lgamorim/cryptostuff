@@ -1013,3 +1013,52 @@ key to supply is the selected provider's; and alert evaluation — that the
 default `Alerts:EvaluationSeconds` of 60 overspends Basic's 15,000 credits a
 month, and what to raise it to: about 180 seconds for each distinct alert
 currency before any other use.
+
+As implemented, the live run settled Milestone 8.6's questions this way:
+
+- **The `400` message.** CoinMarketCap words a rejected argument
+  `Invalid value for 'slug': 'notacoin'`, with single quotes, and sometimes
+  sends `error_code` as the string `"400"`, which the reader already accepts.
+  `RejectsParameter` now matches the prefix `Invalid value for '<parameter>'`
+  alone, and a plan refusal such as `Your plan is limited to 1 convert
+  options` is pinned as no rejected currency.
+- **All-unknown slugs.** `skip_invalid=true` is ignored for slugs, on the v1,
+  v2 and v3 endpoints alike: any unknown slug fails the whole call with that
+  `400`, naming the first unknown slug alone, and so do all-unknown slugs. An
+  unknown or malformed address fails `info` with
+  `Invalid value for 'slug': 'null'`, so the contract resolver now reads a
+  rejected `slug` as a rejected address.
+- **`info` keys.** By numeric id, for a slug lookup and an address lookup
+  alike; the wire type's remarks say so.
+- **`quotes/historical`.** `data["1"].quotes[]`, each with a `timestamp` and
+  `quote.USD` holding `price`, `volume_24h` and `market_cap`, as the wire
+  types assumed. `count` is ignored: the points fall one a day at midnight
+  UTC. A 365-day range is served, and a 366-day one came back too, but the
+  365-day boundary stays, since an older start is refused with "Your plan
+  allows 12 months of historical access".
+- **The platform name.** At `contract_address[].platform.name`, such as
+  `BNB Smart Chain (BEP20)` and `opBNB`, both with coin slug `bnb`. The
+  platform table now maps each platform to that name, `PlatformSlugs` became
+  `PlatformNames`, the coin under `platform` left the wire type, and an
+  opBNB address is `NotFound` as a `binance-smart-chain` one.
+- **Credit cost.** `quotes/latest` and `info` cost 1 credit a call whatever
+  the number of coins, `quotes/historical` 1 per 100 points, and a rejected
+  call nothing. But Basic's limit, about 50 uncached calls a minute, counts
+  rejected calls: 30 rejected calls then 19 accepted ones met a `429`
+  (`error_code` `1008`, no `Retry-After`). The coin-by-coin retry could
+  therefore end a lookup `RateLimited`, so it was avoided as planned:
+  `CoinPriceQuery` gained `SkipUnknownCoins`, `KnownCoinPrices` sets it and
+  asks once, CoinGecko's adapter lists a coin missing from its answer without
+  amounts, and CoinMarketCap's drops the slug each rejection names and asks
+  again with the rest, at one rejected call, costing no credit, per unknown
+  coin.
+
+The run also found that CoinMarketCap matches an address only in the case it
+stored it in: USDT and USDC on Ethereum are stored lower case, so USDC's
+checksummed address was rejected, while the opBNB token is stored in
+checksum case. The contract resolver therefore asks once more, lower-cased,
+for an EVM address with upper-case letters that is rejected. `convert`
+accepts a coin's symbol as well as a fiat code, so such a code is quoted in
+that coin. `CoinMarketCap:DetailCurrencies` is a comma-separated string, and
+a leftover `CoinGecko:CacheSeconds` fails start-up naming
+`MarketData:CacheSeconds` rather than being read or silently ignored.

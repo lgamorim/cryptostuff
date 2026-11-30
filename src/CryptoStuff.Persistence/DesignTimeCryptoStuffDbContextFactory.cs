@@ -5,7 +5,7 @@ namespace CryptoStuff.Persistence;
 
 /// <summary>
 /// Lets <c>dotnet ef</c> build the context from this project alone, so the
-/// tooling never starts a host, which would demand a CoinGecko API key.
+/// tooling never starts a host, which would demand the selected provider's key.
 /// Scaffolding a migration reads only the model and never opens the
 /// connection; the data source is a placeholder, not the application's
 /// database, which the hosts locate and migrate themselves.

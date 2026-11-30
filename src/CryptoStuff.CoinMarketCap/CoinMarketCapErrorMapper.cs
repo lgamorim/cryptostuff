@@ -33,14 +33,33 @@ internal static class CoinMarketCapErrorMapper
     }
 
     /// <summary>
-    /// Whether <paramref name="response"/> is a `400` whose error message names
-    /// <paramref name="parameter"/> in double quotes, as CoinMarketCap's
-    /// <c>Invalid value for "convert": "XYZ"</c> does, telling a rejected
-    /// argument apart from other bad requests. No test has seen a real
-    /// CoinMarketCap error message yet; Milestone `8.7`'s live run confirms the
-    /// format.
+    /// Whether <paramref name="response"/> is a `400` whose error message
+    /// starts <c>Invalid value for '<paramref name="parameter"/>'</c>, the form
+    /// Milestone `8.7`'s live run saw CoinMarketCap reject an argument in
+    /// (<c>Invalid value for 'convert': 'XYZ'</c>), telling a rejected argument
+    /// apart from other bad requests, such as a plan refusing a second
+    /// <c>convert</c> currency.
     /// </summary>
     public static bool RejectsParameter<TValue>(CoinMarketCapResponse<TValue> response, string parameter) =>
         response.StatusCode == HttpStatusCode.BadRequest
-        && response.ErrorMessage?.Contains($"\"{parameter}\"", StringComparison.OrdinalIgnoreCase) == true;
+        && response.ErrorMessage?.StartsWith($"Invalid value for '{parameter}'", StringComparison.Ordinal) == true;
+
+    /// <summary>
+    /// The value <paramref name="response"/> rejects for
+    /// <paramref name="parameter"/>, from a `400` worded
+    /// <c>Invalid value for 'slug': 'notacoin'</c>, or null when it rejects no
+    /// non-empty value of that parameter in that form. A rejected <c>slug</c>
+    /// names the first unknown slug alone, however many there are.
+    /// </summary>
+    public static string? RejectedValue<TValue>(CoinMarketCapResponse<TValue> response, string parameter)
+    {
+        var prefix = $"Invalid value for '{parameter}': '";
+        return response.StatusCode == HttpStatusCode.BadRequest
+            && response.ErrorMessage is { } message
+            && message.Length > prefix.Length + 1
+            && message.StartsWith(prefix, StringComparison.Ordinal)
+            && message.EndsWith('\'')
+            ? message[prefix.Length..^1]
+            : null;
+    }
 }

@@ -7,13 +7,12 @@ internal static class CoinPriceMapper
 {
     /// <summary>
     /// Maps <paramref name="matrix"/> to a <see cref="CoinPriceView"/> covering
-    /// every id in <paramref name="coinIds"/>, in that order. Assumes every id
-    /// in <paramref name="coinIds"/> is a key of <paramref name="matrix"/> —
-    /// the caller (<see cref="CryptocurrencyService"/>) is responsible for the
-    /// missing-identifier check. A currency missing for a coin, or a coin's
-    /// matrix entry that is explicitly JSON `null` despite its non-nullable
-    /// declared type, is treated as that coin having no amounts, not a
-    /// failure.
+    /// every id in <paramref name="coinIds"/>, in that order. An id missing
+    /// from <paramref name="matrix"/> is listed without amounts; whether that
+    /// is a failure is the caller's (<see cref="CryptocurrencyService"/>'s)
+    /// decision. A currency missing for a coin, or a coin's matrix entry that
+    /// is explicitly JSON `null` despite its non-nullable declared type, is
+    /// treated as that coin having no amounts, not a failure.
     /// </summary>
     public static CoinPriceView ToView(
         IReadOnlyDictionary<string, Dictionary<string, decimal>> matrix,
@@ -23,7 +22,7 @@ internal static class CoinPriceMapper
         var coins = coinIds
             .Select(id =>
             {
-                var currencyAmounts = matrix[id] ?? new Dictionary<string, decimal>();
+                var currencyAmounts = matrix.GetValueOrDefault(id) ?? new Dictionary<string, decimal>();
                 return new CoinPrice
                 {
                     CoinId = id,

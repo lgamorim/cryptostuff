@@ -55,7 +55,7 @@ public class CoinMarketCapErrorMapperTests
     [Fact]
     public void Should_RecognizeRejectedParameter_When_BadRequestMessageNamesIt()
     {
-        var response = CoinMarketCapResponse<object>.Failure(HttpStatusCode.BadRequest, 400, "Invalid value for \"convert\": \"XYZ\"");
+        var response = CoinMarketCapResponse<object>.Failure(HttpStatusCode.BadRequest, 400, "Invalid value for 'convert': 'XYZ'");
 
         var result = CoinMarketCapErrorMapper.RejectsParameter(response, "convert");
 
@@ -63,11 +63,14 @@ public class CoinMarketCapErrorMapperTests
     }
 
     [Theory]
-    [InlineData("Invalid value for \"slug\": \"nope\"")]
-    [InlineData("Invalid value for \"convert_id\": \"0\"")]
+    [InlineData("Invalid value for 'slug': 'nope'")]
+    [InlineData("Invalid value for 'convert_id': '0'")]
+    [InlineData("Invalid value for \"convert\": \"XYZ\"")]
+    [InlineData("'convert' must contain at least one of [id, symbol]")]
+    [InlineData("Your plan is limited to 1 convert options")]
     [InlineData("")]
     [InlineData(null)]
-    public void Should_NotRecognizeRejectedParameter_When_BadRequestMessageNamesAnother(string? errorMessage)
+    public void Should_NotRecognizeRejectedParameter_When_BadRequestMessageIsNotItsInvalidValueForm(string? errorMessage)
     {
         var response = CoinMarketCapResponse<object>.Failure(HttpStatusCode.BadRequest, 400, errorMessage);
 
@@ -77,9 +80,35 @@ public class CoinMarketCapErrorMapperTests
     }
 
     [Fact]
+    public void Should_GiveTheRejectedValue_When_BadRequestMessageRejectsTheParameter()
+    {
+        var response = CoinMarketCapResponse<object>.Failure(HttpStatusCode.BadRequest, 400, "Invalid value for 'slug': 'notacoin'");
+
+        var result = CoinMarketCapErrorMapper.RejectedValue(response, "slug");
+
+        result.Should().Be("notacoin");
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest, "Invalid value for 'convert': 'XYZ'")]
+    [InlineData(HttpStatusCode.BadRequest, "Invalid value for 'slug'")]
+    [InlineData(HttpStatusCode.BadRequest, "Invalid value for 'slug': notacoin")]
+    [InlineData(HttpStatusCode.BadRequest, "Invalid value for 'slug': ''")]
+    [InlineData(HttpStatusCode.BadRequest, null)]
+    [InlineData(HttpStatusCode.Forbidden, "Invalid value for 'slug': 'notacoin'")]
+    public void Should_GiveNoRejectedValue_When_TheResponseDoesNotRejectTheParameterWithAQuotedValue(HttpStatusCode statusCode, string? errorMessage)
+    {
+        var response = CoinMarketCapResponse<object>.Failure(statusCode, (int)statusCode, errorMessage);
+
+        var result = CoinMarketCapErrorMapper.RejectedValue(response, "slug");
+
+        result.Should().BeNull();
+    }
+
+    [Fact]
     public void Should_NotRecognizeRejectedParameter_When_StatusIsNotBadRequest()
     {
-        var response = CoinMarketCapResponse<object>.Failure(HttpStatusCode.Forbidden, 1006, "Invalid value for \"convert\": \"XYZ\"");
+        var response = CoinMarketCapResponse<object>.Failure(HttpStatusCode.Forbidden, 1006, "Invalid value for 'convert': 'XYZ'");
 
         var result = CoinMarketCapErrorMapper.RejectsParameter(response, "convert");
 

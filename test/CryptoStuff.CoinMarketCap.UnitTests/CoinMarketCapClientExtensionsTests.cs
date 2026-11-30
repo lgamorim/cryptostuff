@@ -143,12 +143,12 @@ public class CoinMarketCapClientExtensionsTests
                     new CoinMarketCapContractAddress
                     {
                         Address = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-                        Platform = new CoinMarketCapContractPlatform { Coin = new CoinMarketCapPlatformCoin { Slug = "ethereum" } },
+                        Platform = new CoinMarketCapContractPlatform { Name = "Ethereum" },
                     },
                     new CoinMarketCapContractAddress
                     {
                         Address = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-                        Platform = new CoinMarketCapContractPlatform { Coin = new CoinMarketCapPlatformCoin { Slug = "solana" } },
+                        Platform = new CoinMarketCapContractPlatform { Name = "Solana" },
                     },
                 ],
             },
@@ -181,7 +181,7 @@ public class CoinMarketCapClientExtensionsTests
                     new CoinMarketCapContractAddress
                     {
                         Address = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-                        Platform = new CoinMarketCapContractPlatform { Coin = new CoinMarketCapPlatformCoin { Slug = "ethereum" } },
+                        Platform = new CoinMarketCapContractPlatform { Name = "Ethereum" },
                     },
                 ],
             },
@@ -299,10 +299,9 @@ public class CoinMarketCapClientExtensionsTests
     [InlineData("name", """{"data":{"bitcoin":{"id":1,"symbol":"BTC","slug":"bitcoin"}}}""")]
     [InlineData("symbol", """{"data":{"bitcoin":{"id":1,"name":"Bitcoin","slug":"bitcoin"}}}""")]
     [InlineData("slug", """{"data":{"bitcoin":{"id":1,"name":"Bitcoin","symbol":"BTC"}}}""")]
-    [InlineData("contract_address[].contract_address", """{"data":{"usd-coin":{"id":3408,"name":"USDC","symbol":"USDC","slug":"usd-coin","contract_address":[{"platform":{"coin":{"slug":"ethereum"}}}]}}}""")]
+    [InlineData("contract_address[].contract_address", """{"data":{"usd-coin":{"id":3408,"name":"USDC","symbol":"USDC","slug":"usd-coin","contract_address":[{"platform":{"name":"Ethereum"}}]}}}""")]
     [InlineData("contract_address[].platform", """{"data":{"usd-coin":{"id":3408,"name":"USDC","symbol":"USDC","slug":"usd-coin","contract_address":[{"contract_address":"0xa0b8"}]}}}""")]
-    [InlineData("contract_address[].platform.coin", """{"data":{"usd-coin":{"id":3408,"name":"USDC","symbol":"USDC","slug":"usd-coin","contract_address":[{"contract_address":"0xa0b8","platform":{"name":"Ethereum"}}]}}}""")]
-    [InlineData("contract_address[].platform.coin.slug", """{"data":{"usd-coin":{"id":3408,"name":"USDC","symbol":"USDC","slug":"usd-coin","contract_address":[{"contract_address":"0xa0b8","platform":{"coin":{"id":"1027"}}}]}}}""")]
+    [InlineData("contract_address[].platform.name", """{"data":{"usd-coin":{"id":3408,"name":"USDC","symbol":"USDC","slug":"usd-coin","contract_address":[{"contract_address":"0xa0b8","platform":{"coin":{"slug":"ethereum"}}}]}}}""")]
     public async Task Should_ThrowJsonException_When_InfoBodyLacksARequiredField(string missing, string body)
     {
         _ = missing;
