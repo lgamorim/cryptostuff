@@ -240,21 +240,95 @@ public class CryptocurrencyServiceTests
         result.Value!.Tokens.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task Should_ReturnFailureWithNotFound_When_GetTokenPricesAsyncMatrixKeyCasingDiffersFromRequest()
-    {
-        var matrix = new Dictionary<string, Dictionary<string, decimal>>
-        {
-            ["0xAAA"] = new() { ["usd"] = 1m },
-        };
-        var client = new FakeCoinGeckoClient(CoinGeckoResponse<Dictionary<string, Dictionary<string, decimal>>>.Success(matrix, HttpStatusCode.OK));
-        var service = new CryptocurrencyService(client);
-        var query = new TokenPriceQuery { Platform = "ethereum", ContractAddresses = ["0xaaa"], VsCurrencies = ["usd"] };
+    // Milestone `8.7`'s live run found CoinGecko answering `simple/token_price`
+    // with every EVM address lower-cased, however it was asked for.
+    private const string UsdcChecksummed = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
+    private const string UsdcLowerCase = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 
-        var result = await service.GetTokenPricesAsync(query, CancellationToken.None);
+    private static Task<ServiceResult<TokenPriceView>> TokenPricesFromAsync(Dictionary<string, Dictionary<string, decimal>> matrix, params string[] contractAddresses)
+    {
+        var client = new FakeCoinGeckoClient(CoinGeckoResponse<Dictionary<string, Dictionary<string, decimal>>>.Success(matrix, HttpStatusCode.OK));
+        var query = new TokenPriceQuery { Platform = "ethereum", ContractAddresses = contractAddresses, VsCurrencies = ["usd"] };
+        return new CryptocurrencyService(client).GetTokenPricesAsync(query, CancellationToken.None);
+    }
+
+    private static TokenPrice PricedToken(string contractAddress, decimal amount) =>
+        new() { ContractAddress = contractAddress, Amounts = [new CurrencyAmount { Currency = "usd", Amount = amount }] };
+
+    [Theory]
+    [InlineData(UsdcChecksummed, UsdcLowerCase)]
+    [InlineData("0xaaa", "0xAAA")]
+    public async Task Should_PriceAnEvmAddressUnderTheAddressAsRequested_When_TheAnswerKeysItInAnotherCase(string requested, string answered)
+    {
+        var result = await TokenPricesFromAsync(new() { [answered] = new() { ["usd"] = 0.999m } }, requested);
+
+        result.IsSuccess.Should().BeTrue();
+        // `!` is safe: the assertion above fails the test unless the result
+        // succeeded, and a successful result always carries its value.
+        result.Value!.Tokens.Should().BeEquivalentTo([PricedToken(requested, 0.999m)]);
+    }
+
+    [Fact]
+    public async Task Should_PriceEachRequestedFormInQueryOrder_When_AnEvmAddressIsRequestedInTwoCases()
+    {
+        var result = await TokenPricesFromAsync(new() { [UsdcLowerCase] = new() { ["usd"] = 0.999m } }, UsdcChecksummed, UsdcLowerCase);
+
+        result.IsSuccess.Should().BeTrue();
+        // `!` is safe: the assertion above fails the test unless the result
+        // succeeded, and a successful result always carries its value.
+        result.Value!.Tokens.Should().BeEquivalentTo(
+            [PricedToken(UsdcChecksummed, 0.999m), PricedToken(UsdcLowerCase, 0.999m)],
+            options => options.WithStrictOrdering());
+    }
+
+    [Fact]
+    public async Task Should_UseTheExactlyMatchingKey_When_TheAnswerKeysAnEvmAddressInTwoCases()
+    {
+        var result = await TokenPricesFromAsync(
+            new() { [UsdcLowerCase] = new() { ["usd"] = 1m }, [UsdcChecksummed] = new() { ["usd"] = 2m } },
+            UsdcChecksummed);
+
+        result.IsSuccess.Should().BeTrue();
+        // `!` is safe: the assertion above fails the test unless the result
+        // succeeded, and a successful result always carries its value.
+        result.Value!.Tokens.Should().BeEquivalentTo([PricedToken(UsdcChecksummed, 2m)]);
+    }
+
+    [Fact]
+    public async Task Should_ReturnFailureWithNotFound_When_ANonEvmAddressIsAnsweredInAnotherCase()
+    {
+        // Solana's base58 addresses are case-sensitive: in another case it is another address.
+        const string SolanaUsdcMint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+
+        var result = await TokenPricesFromAsync(new() { [SolanaUsdcMint.ToLowerInvariant()] = new() { ["usd"] = 1m } }, SolanaUsdcMint);
 
         result.IsSuccess.Should().BeFalse();
         result.ErrorCode.Should().Be(ServiceErrorCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Should_ReturnFailureWithNotFound_When_AnAddressStartingWithUpperCase0XIsAnsweredInAnotherCase()
+    {
+        // An EVM address is written with a lower-case `0x`; one starting `0X`
+        // is not taken for one, so it must match exactly, as
+        // CoinMarketCap's contract resolver also requires.
+        var result = await TokenPricesFromAsync(new() { [UsdcLowerCase] = new() { ["usd"] = 1m } }, "0X" + UsdcChecksummed[2..]);
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be(ServiceErrorCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Should_ListTheTokenWithoutAmounts_When_TheAnswerKeysAnEvmAddressInAnotherCaseWithANullEntry()
+    {
+        // `!` is deliberate: upstream JSON can carry an explicit null entry
+        // despite the matrix's non-nullable value type.
+        var result = await TokenPricesFromAsync(new() { [UsdcLowerCase] = null! }, UsdcChecksummed);
+
+        result.IsSuccess.Should().BeTrue();
+        // `!` is safe: the assertion above fails the test unless the result
+        // succeeded, and a successful result always carries its value.
+        result.Value!.Tokens.Should().BeEquivalentTo([new TokenPrice { ContractAddress = UsdcChecksummed, Amounts = [] }]);
     }
 
     [Fact]

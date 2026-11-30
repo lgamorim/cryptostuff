@@ -30,7 +30,10 @@ public sealed class CryptocurrencyService(ICoinGeckoClient client) : ICryptocurr
             return ServiceResult<TokenPriceView>.Failure(ServiceErrorCodeMapper.Map(response));
         }
 
-        return ToCollectionResult(response.Value, query.ContractAddresses, matrix => TokenPriceMapper.ToView(matrix, query.ContractAddresses, query.VsCurrencies));
+        return ToCollectionResult(
+            KeyedAsRequested(response.Value, query.ContractAddresses),
+            query.ContractAddresses,
+            matrix => TokenPriceMapper.ToView(matrix, query.ContractAddresses, query.VsCurrencies));
     }
 
     /// <inheritdoc />
@@ -71,6 +74,52 @@ public sealed class CryptocurrencyService(ICoinGeckoClient client) : ICryptocurr
         return response.Value is null
             ? ServiceResult<TView>.Failure(ServiceErrorCode.NotFound)
             : ServiceResult<TView>.Success(map(response.Value));
+    }
+
+    /// <summary>
+    /// Re-keys a <c>simple/token_price</c> matrix by each address in
+    /// <paramref name="contractAddresses"/> as it was requested, leaving out
+    /// any the matrix has no entry for. CoinGecko keys its answer by each EVM
+    /// address lower-cased, however it was asked for, as Milestone `8.7`'s live
+    /// run found, so an EVM address, one starting <c>0x</c>, matches a key in
+    /// any case, the exactly matching key first. Any other address, such as
+    /// Solana's case-sensitive base58, must match exactly, since in another
+    /// case it names another address. A null matrix stays null.
+    /// </summary>
+    private static Dictionary<string, Dictionary<string, decimal>>? KeyedAsRequested(
+        Dictionary<string, Dictionary<string, decimal>>? matrix,
+        IEnumerable<string> contractAddresses)
+    {
+        if (matrix is null)
+        {
+            return null;
+        }
+
+        var keyed = new Dictionary<string, Dictionary<string, decimal>>(StringComparer.Ordinal);
+        foreach (var address in contractAddresses)
+        {
+            if (matrix.TryGetValue(address, out var amounts))
+            {
+                keyed[address] = amounts;
+                continue;
+            }
+
+            if (!address.StartsWith("0x", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            foreach (var (key, value) in matrix)
+            {
+                if (string.Equals(key, address, StringComparison.OrdinalIgnoreCase))
+                {
+                    keyed[address] = value;
+                    break;
+                }
+            }
+        }
+
+        return keyed;
     }
 
     /// <summary>

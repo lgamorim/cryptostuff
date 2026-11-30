@@ -323,6 +323,10 @@ for the code.
 identifiers instead of returning an error, so `CryptoStuff.CoinGecko` treats any
 requested identifier absent from the response as a `NotFound` failure for the
 whole request, rather than returning a partial result with a silent gap.
+`simple/token_price` keys its answer by each EVM address lower-cased, however
+it was asked for, so an address starting `0x` counts as present in any case,
+and the result lists it as it was requested; any other address, such as a
+Solana one, whose case is part of the address, must match exactly.
 CoinMarketCap's `quotes/latest` instead rejects the whole call with a `400`
 worded `Invalid value for 'slug': '<slug>'` when any slug is unknown,
 `skip_invalid=true` notwithstanding, naming the first unknown slug alone, and
