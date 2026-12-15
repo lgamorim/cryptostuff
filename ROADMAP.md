@@ -2,13 +2,15 @@
 
 Plan of record for building cryptostuff.
 
-**Status: complete.** All forty milestones of Phases 1–8 have shipped — the
-fifteen of Phases 1–4, the eighteen of Phases 5–7, which added
-persistence-backed create, update, and delete operations, and the seven of
-Phase 8, which added CoinMarketCap as a second market data provider — and
-every project in [Target structure](#target-structure) exists and is built
-out. The sections below are kept as the historical plan of record — see git
+**Status: Phases 1–8 complete; Phases 9–12 planned.** All forty milestones
+of Phases 1–8 have shipped — the fifteen of Phases 1–4, the eighteen of
+Phases 5–7, which added persistence-backed create, update, and delete
+operations, and the seven of Phase 8, which added CoinMarketCap as a second
+market data provider — and every project they planned exists and is built
+out. Their sections are kept as the historical plan of record — see git
 history (`git log --oneline`) for the commit that closed each milestone.
+Phases 9–12, fourteen milestones that add a web UI over the REST API, have
+not started.
 
 Between Phases 7 and 8 a polish pass hardened what existed, as single changes
 that are not milestones of this plan: an API key on every REST route but
@@ -58,7 +60,10 @@ presentation hosts above it — a console app and a minimal REST API. Phases 5�
 give the application state of its own — watchlists, a portfolio transaction
 ledger, and price alerts — stored in a local SQLite database that both hosts
 share. Phase 8 adds a second API client, for CoinMarketCap, beside the
-CoinGecko one, and a setting that chooses between them at start-up.
+CoinGecko one, and a setting that chooses between them at start-up. Phases
+9–12 add a third presentation host, a web UI built with Razor Pages, which
+opens no database and calls no market data provider: every screen is drawn
+from the REST API's routes.
 
 ## Product scope
 
@@ -107,6 +112,21 @@ sent as the `X-CMC_PRO_API_KEY` header. CoinMarketCap has no developer data,
 so `developer` and `GET /coins/{coin}/developer-data` answer `Unsupported`
 under it.
 
+Phases 9–12 add a web UI, with no new route or command. Each screen is drawn
+from routes the API already serves:
+
+| Screen     | What it shows and does                                                                                                                                            | API routes it calls                                                                                                       |
+|------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| Today      | Alerts triggered since your last visit, each portfolio's market value and unrealized profit and loss, the prices of a watchlist you pin, and a button that checks alerts now | `GET /alerts`, `GET /portfolios`, `GET /portfolios/{id}/valuation`, `GET /watchlists/{id}/prices`, `POST /alerts/check` |
+| Market     | Prices for several coins in several currencies; token prices by platform and contract address                                                                     | `GET /prices`, `GET /token-prices`                                                                                        |
+| Coin       | A coin's detail and market data per currency, its price chart with your trades and alert thresholds drawn on it, and its developer activity on a date              | `GET /coins/{coin}`, `GET /historical-market-data`, `GET /coins/{coin}/developer-data`, `GET /portfolios`, `GET /alerts`  |
+| Watchlists | Create, rename, and delete watchlists; add and remove coins; prices in a chosen currency                                                                         | Every `/watchlists` route                                                                                                 |
+| Portfolios | Create, update, and delete portfolios; record, edit, and remove transactions; the valuation at live prices                                                       | Every `/portfolios` route                                                                                                 |
+| Alerts     | Create, update, re-arm, and delete alerts; see which are armed, triggered, or awaiting reset                                                                      | Every `/alerts` route                                                                                                     |
+
+Every screen also shows whether the API is reachable and its database ready,
+from `GET /health/ready`.
+
 ## Target structure
 
 Thirteen projects once Phase 5 lands: six under `src/`, seven under `test/`.
@@ -129,6 +149,7 @@ src/CryptoStuff.Persistence/      (Phase 5) EF Core + SQLite: DbContext, mapping
 src/CryptoStuff.Composition/      Registration and HTTP pipeline wiring
 src/CryptoStuff.Cli/              Console host
 src/CryptoStuff.Api/              Minimal REST host
+src/CryptoStuff.Web/              (Phase 9) Razor Pages web UI — calls the REST API, owns its wire types
 
 test/CryptoStuff.CoinGecko.UnitTests/
 test/CryptoStuff.CoinMarketCap.UnitTests/        (Phase 8)
@@ -138,6 +159,8 @@ test/CryptoStuff.Cli.UnitTests/
 test/CryptoStuff.Api.UnitTests/
 test/CryptoStuff.Api.IntegrationTests/
 test/CryptoStuff.Persistence.IntegrationTests/   (Phase 5)
+test/CryptoStuff.Web.UnitTests/                  (Phase 9)
+test/CryptoStuff.Web.IntegrationTests/           (Phase 9)
 ```
 
 Both hosts reference `CryptoStuff.Composition`, which references
@@ -160,6 +183,14 @@ Phase 8 adds the fourteenth and fifteenth projects, in Milestone 8.4:
 `CryptoStuff.Composition` references it. Neither client project references the
 other.
 
+Phase 9 adds the sixteenth to eighteenth projects, all in Milestone 9.1:
+`src/CryptoStuff.Web/`, the web UI, with `test/CryptoStuff.Web.UnitTests/`
+and `test/CryptoStuff.Web.IntegrationTests/`. `CryptoStuff.Web` references no
+other project: it reaches the application only over HTTP, through the REST
+API, and owns the types it reads the API's JSON into, as each client project
+owns its provider's wire format. `CryptoStuff.Web.IntegrationTests` references
+both `CryptoStuff.Web` and `CryptoStuff.Api`, to run them together.
+
 ## Definition of done
 
 Every milestone is one `feature/`-prefixed branch, developed test-first, and
@@ -172,6 +203,28 @@ squash-merged into `master` only when all of the following hold:
 
 Each milestone below states its README delta explicitly. Documentation is not a
 phase of its own; it accrues continuously.
+
+A milestone of Phases 9–12 that changes a screen is also done only when:
+
+- The handoff summary's account of the tests added names, for each
+  production change, the test seen failing before it was made.
+- The screens it touches follow the design direction under
+  [Decisions taken](#decisions-taken) and, where one exists, the screen's
+  approved mockup in `docs/design/`; these bind every implementer and
+  reviewer. The `frontend-design` skill, a plugin in the maintainer's
+  environment rather than part of this repo, is how the design is applied
+  where it is available; without it, they stay the reference.
+- Every action it adds works with JavaScript turned off, which its markup
+  tests assert.
+- The Playwright layout check passes in CI with its pages added: no page
+  scrolls sideways at 375, 768, or 1280 px wide, and no control is smaller
+  than 44 × 44 px at 375 px.
+- Keyboard focus is visible, `prefers-reduced-motion` is honoured, nothing is
+  told by colour alone, and text contrast is at least 4.5:1.
+- Screenshots of each screen it touches, at phone, tablet, and desktop widths,
+  were compared against the screen's approved mockup in `docs/design/` at
+  the widths the mockup covers, and against the written design direction
+  otherwise: at tablet width, and for a screen with no mockup.
 
 ## Decisions taken
 
@@ -359,6 +412,147 @@ Taken for Phase 8:
   `UpstreamUnavailable` was rejected: one bad quote would stop the valuation
   of a whole portfolio. The rule sits in Core, above every provider's
   adapter, and Milestone 8.3 delivers it.
+
+Taken for Phases 9–12:
+
+- **The web UI is a client of the REST API, not a third in-process host.**
+  `CryptoStuff.Web` calls the API over HTTP with the API key, which it holds
+  on the server, so the browser never sees `X-Api-Key`. It needs no market
+  data provider key and opens no database: the API stays the one host behind
+  every screen's reads and writes, and the only one evaluating alerts in the
+  background. A third host over `CryptoStuff.Composition`, as the CLI is, was
+  rejected: it would bypass the API the UI exists to front, repeat the
+  request validation that lives in `CryptoStuff.Api`, need the provider's
+  key, and add a third process writing to the shared SQLite file. The cost
+  accepted is a second process to run and a second copy of the response
+  shapes.
+- **Razor Pages, with neither Blazor nor controllers.** Each screen is a page
+  and its `PageModel`, whose handlers do for that one page what a
+  controller's actions would. The maintainer excludes Blazor in every render
+  mode, and with it `.razor` components rendered outside Blazor, which use
+  its component model. MVC's controllers and views would add a layer that
+  one page per screen does not need. A client-rendered single-page app —
+  React, Vue, Svelte, or Angular — was rejected: it would replace Razor
+  rather than build on it, bring npm, a bundler, and a JavaScript test stack
+  beside `dotnet test`, and leave nothing working without JavaScript, while
+  still needing a server to hold the API key. It earns that toolchain only
+  for rich client-side interaction, which no planned screen has.
+- **htmx enhances; every action works without it.** Each action is a plain
+  link, or a plain form posting to a named page handler such as
+  `OnPostRemoveTransactionAsync`. A handler answers a request carrying htmx's
+  `HX-Request` header with a partial view, which htmx swaps into the page,
+  and any other request with a redirect back to the page. Writes use `POST`,
+  not `hx-put` or `hx-delete`, so the form and htmx reach the same handler.
+  Razor Pages checks the antiforgery token on every `POST`: an htmx request
+  made from a form sends the form's token field, and any other sends the
+  token in a header the app names at start-up. htmx is one pinned file under
+  `wwwroot/lib`, served by the app, with no CDN and no Htmx.Net package:
+  telling an htmx request apart is a one-line check. jQuery and plain
+  JavaScript of our own were rejected because each interaction would be
+  hand-written script needing tests of its own; Alpine.js keeps client-side
+  state, which the UI barely has; Hotwire Turbo and Unpoly do what htmx does,
+  and htmx's per-element attributes map more directly onto page handlers.
+- **No client-side build and no CSS framework.** The project starts from the
+  empty `dotnet new web` template with `AddRazorPages()`, not from
+  `dotnet new webapp`, which ships Bootstrap, jQuery, and jQuery Validation.
+  The browser checks inputs from HTML attributes — `required`, `min`,
+  `step="any"`, `inputmode="decimal"` — and the API's ProblemDetails field
+  errors stay the final word. Razor's unobtrusive-validation attributes are
+  switched off, since no script would read them.
+- **The web project owns its wire types.** It reads the API's JSON into types
+  of its own, as each client project owns its provider's wire format, rather
+  than referencing `CryptoStuff.Core` for its view records. Drift between the
+  two is caught by `CryptoStuff.Web.IntegrationTests`, which runs the real
+  API in the same process, over a temporary SQLite file and with the market
+  data provider's client substituted, as `CryptoStuff.Api.IntegrationTests`
+  does, and points the web project's client at it. Both hosts declare a
+  global `Program` class, so that project references one of them through an
+  `extern alias`.
+- **Charts are SVG drawn on the server.** A `<price-chart>` tag helper draws
+  the price line from geometry — scales, ticks, the path — computed by plain
+  C# and unit-tested on its own. There is no JavaScript chart library. Lines
+  keep their width at any size (`vector-effect: non-scaling-stroke`), axis
+  labels are HTML rather than SVG text so they never shrink with the chart,
+  and a table of the same points follows it for screen readers.
+- **Responsive is mandatory, and CI checks it.** Styles are written for a
+  phone first and widen at 40 rem and 64 rem, and tables and the chart adapt
+  to the width of their container, not the window. On a phone the navigation
+  rail becomes a bottom bar, a wide table gives each row two ruled lines
+  instead of scrolling sideways — keeping explicit `table`, `row`, and `cell`
+  roles, so screen readers still read a table — form text is at least 16 px
+  so iOS does not zoom, and every control is at least 44 px square. A
+  Playwright check opens every page, served by the web host on a real local
+  port against a faked API with deliberately long data, and fails if a page
+  scrolls sideways at 375, 768, or 1280 px, or a control is smaller than
+  44 × 44 px at 375 px; links inside running text are exempt, as WCAG
+  allows. A second test lists every page route the app serves and fails if
+  the check misses one. The check uses the core `Microsoft.Playwright`
+  package with a fixture of its own, not a test-framework adapter. It lives
+  in `CryptoStuff.Web.IntegrationTests` because `archetype/application.md`
+  allows no other kind of test project, and a real browser is the real
+  dependency that licenses one. CI installs Chromium alone, on both
+  operating systems so that one `dotnet test` stays green on each, and
+  caches it by Playwright version.
+- **Refreshing spends the market data provider's quota.** The API never
+  caches prices, token prices, or market charts, so every refresh that shows
+  one calls the provider, within the same per-minute and monthly limits as
+  the CLI and the API's background alert evaluation. Today refreshes on its
+  own only every `Web:RefreshSeconds` seconds — 300 by default, `0` to turn
+  it off — and only while its tab is visible, and the screens that show
+  live prices refresh them on request. The README states the upstream calls
+  each screen makes.
+- **Times are shown in UTC**, labelled as such. A page rendered on the server
+  does not know the browser's time zone, and learning it would take script
+  on every page.
+- **The web UI has no sign-in of its own and is reachable from the local
+  machine only.** It holds the API key, so whoever reaches it reaches all the
+  data. Its launch profile listens on `localhost`, and the compose file
+  publishes its port on the host's loopback address only. The README says
+  not to expose it; signing in, should it ever need exposing, is a milestone
+  of its own.
+- **No .NET Aspire.** Two launch profiles run the API and the web UI side by
+  side, and Milestone 12.2's compose file runs them in containers; an
+  AppHost project would add packages for that one convenience.
+- **The API does not change in these phases.** Screens that would need a new
+  route are left for later, each a milestone of its own: a coin search; the
+  lots behind a valuation, or a portfolio valued under another cost-basis
+  method beside its own; every time an alert triggered, not only the last;
+  triggered alerts pushed to the browser instead of polled for; and a
+  24-hour price change.
+
+The design direction, "ledger and pencil", which Milestone 9.0 turns into
+mockups for sign-off and checks in under `docs/design/`. The values it
+approves replace these:
+
+| Name          | Hex       | Role                                                          |
+|---------------|-----------|---------------------------------------------------------------|
+| Ledger paper  | `#E8EEE6` | The background, a cool sage grey                              |
+| Ruling        | `#B7C7B3` | The lines between ledger rows, and nowhere else               |
+| Iron-gall ink | `#1E2B45` | Text, and gains: "in the black"                               |
+| Red ink       | `#A8261B` | Losses, oversells, and actions that delete                    |
+| Pencil        | `#5A665C` | Secondary text, axis ticks, and the marks you made            |
+| Highlighter   | `#F3D54E` | A stroke behind what is new since your last visit; never text |
+
+- **Two hands.** Recursive, served by the app: its Linear style for
+  everything the market data provider and the ledger say, and its Casual
+  style only for marks you made, such as your trades and thresholds on a
+  chart. Figures are tabular wherever they stack; there is no monospace and
+  no all-caps label.
+- **Accounting conventions over colour.** A loss is red and in parentheses,
+  `(1,005.69)`, so its sign never rests on colour alone, and a final total
+  sits over a double rule.
+- **Shape carries meaning.** Content is left-aligned; ledger tables have
+  square corners, and only what can be pressed is rounded.
+- **One bold element.** The Coin screen's chart, with your trades and alert
+  thresholds pencilled onto the market's price line, is where the design
+  spends its boldness; every other screen stays quiet.
+- **Motion answers you.** The one exception is the highlighter stroke on
+  Today, drawn once on arrival, and not at all when reduced motion is asked
+  for.
+- **Errors say what to do next.** Each error code has a sentence naming what
+  happened and the next step, such as, for a stale `If-Match`, "This
+  portfolio changed since you opened it. Reload it, then make your change
+  again."
 
 ---
 
@@ -1091,3 +1285,282 @@ accepts a coin's symbol as well as a fiat code, so such a code is quoted in
 that coin. `CoinMarketCap:DetailCurrencies` is a comma-separated string, and
 a leftover `CoinGecko:CacheSeconds` fails start-up naming
 `MarketData:CacheSeconds` rather than being read or silently ignored.
+
+## Phase 9 — Web foundations
+
+### Milestone 9.0 — `feature/web-design-sign-off`
+
+Design only, before any web code exists. The design direction under
+[Decisions taken](#decisions-taken) is reviewed against the brief — a
+personal console whose first job is to say where your portfolios stand and
+whether an alert has triggered — and turned into static mockups of Today,
+Coin, and Portfolios, each at phone and desktop width, filled with data
+shaped like the API's real answers. The work uses the `frontend-design`
+skill where it is available: it is a plugin in the maintainer's
+environment, not part of this repo. The mockups are published privately
+for the maintainer's approval. Once approved, they are checked in under
+`docs/design/`, as their static HTML and a screenshot of each at both
+widths, so every later milestone and review compares against the same
+baseline, and the approved palette, type, and layout replace the proposed
+values in this file. Documentation only, so there is no red step.
+
+**README:** none — nothing a user can run changes, and this file points
+contributors to `docs/design/`.
+
+### Milestone 9.1 — `feature/web-host-skeleton`
+
+The sixteenth to eighteenth projects — `CryptoStuff.Web`,
+`CryptoStuff.Web.UnitTests`, and `CryptoStuff.Web.IntegrationTests` — added
+with plain `dotnet sln add`, the web project from `dotnet new web` with
+`AddRazorPages()`. It reads `PathBase`, as the API does. The page shell: the
+navigation rail, which becomes a bottom bar on a phone, the design direction
+as CSS custom properties, Recursive served from `wwwroot`, and a Today page
+holding only an empty state until Milestone 11.5. The integration-test
+project is licensed from the start by the real browser its first test
+drives.
+
+`CryptoStuff.Web.IntegrationTests` starts with the Playwright layout check
+and its page-coverage guard, the web host on a real local port. Its red step
+is the check failing against the shell before the shell's phone layout
+exists. CI installs and caches Chromium on both operating systems, and the
+developer's one-time browser install is documented. Unit tests cover the
+shell's navigation, which marks the current screen for assistive technology
+as well as visually.
+
+**README:** the Projects section — `CryptoStuff.Web`'s row, with its two test
+projects, the project count raised, and its node in the dependency diagram,
+reaching the API over HTTP rather than by a project reference; how to run the
+web UI; the browser install the layout check needs; and that the web UI is
+not to be exposed beyond the local machine.
+
+### Milestone 9.2 — `feature/web-api-client`
+
+The typed client for the API, its base address and key read from
+`CryptoStuffApi:BaseAddress` and `CryptoStuffApi:ApiKey` — user secrets
+locally, environment variables in deployment — failing fast at start-up,
+with a message in the other hosts' style, when either is missing. The web
+project's wire types for every view the API returns, read with the API's
+JSON conventions: enumerations as their lowercase tokens, timestamps in UTC
+ending `Z`. A failed answer becomes the error code its status maps to, or
+one of the web project's own: the API unreachable, the API key rejected, or
+the request invalid. ProblemDetails' `detail`, a validation failure's field
+errors, `Retry-After`, and a portfolio's `ETag` are carried along, and every
+method takes a `CancellationToken`. The status line arrives, fed by
+`GET /health/ready`.
+
+Unit tests drive the client through a fake `HttpMessageHandler`: the key
+header; each route's path and query encoding; each status to its error code,
+including the `401` the API answers before any route runs; field errors;
+`Retry-After`; the `ETag` read and `If-Match` sent; an empty or malformed
+body; cancellation; and the API unreachable. They also cover the status
+line's three states: ready, database not ready, and API unreachable.
+`CryptoStuff.Web.IntegrationTests` gains the contract tests: the real API in
+the same process, as the decision on wire types describes, and one call per
+route reading a real answer into the wire types. From here on, the layout
+check fakes the API behind this client's `HttpMessageHandler`.
+
+**README:** how to run the web UI beside the API, and the configuration it
+reads, with the message shown when either setting is missing.
+
+### Milestone 9.3 — `feature/web-formatting`
+
+Shared presentation. An `<amount>` tag helper writes a figure in the
+accounting style — grouped, to two decimals or, far below one, to enough
+significant digits to tell prices apart, a loss red and in parentheses, the
+currency code after it — the same whatever the server's culture. Quantities
+show their significant decimals and no trailing zeros, and timestamps show
+in UTC, labelled. Each error code, and each of the web project's own
+failures, has its sentence, and partial views give a problem panel and an
+empty state that invites the next action. The two-line row every table uses
+on a phone lands here as a shared style with its `row` and `cell` roles;
+Milestone 10.1's price grid is its first user, and the first to put it under
+the layout check.
+
+Tests cover zero, a loss, a large figure, many decimals, a price far below
+one, a server culture that groups differently, each error code's sentence,
+and a detail from the API shown in place of the fixed text when there is
+one.
+
+**README:** how the web UI writes figures and times.
+
+## Phase 10 — Market data screens
+
+### Milestone 10.1 — `feature/web-price-lookup`
+
+The Market screen. Prices for the coins and currencies entered show as a
+grid of coins by currencies, which on a phone shows one currency at a time
+with a switch between them. Token prices take a platform and contract
+addresses, in any letter case. Each lookup is a `GET` form, so a result has
+an address that can be bookmarked; with htmx, only the result is swapped.
+htmx's pinned file and the check telling an htmx request apart arrive here,
+with their first use. A coin the provider does not know is `NotFound`, and
+its sentence says ids are the provider's own, such as `bitcoin`.
+
+Page-model tests cover the grid's columns per currency, a coin without an
+amount in one currency, each failure's sentence, and the partial answered to
+htmx against the full page answered otherwise. Markup tests prove both forms
+work without htmx. The layout check gains the screen, with long ids and
+large figures.
+
+**README:** the Market screen, and the upstream calls each lookup makes.
+
+### Milestone 10.2 — `feature/web-coin-page`
+
+The Coin screen, at `/coins/{coin}` and from any coin field: name, symbol,
+image, and description; market data per currency — price, market cap, and
+volume; and developer activity on a date picked, defaulting to yesterday in
+UTC. The provider's description may carry HTML, which is written as text and
+never rendered as markup. Under CoinMarketCap, developer data's `Unsupported`
+says the provider does not offer it, and the rest of the screen is
+unaffected.
+
+Tests cover an absent image, description, or market data; a description
+holding markup, shown as text; developer data with every field absent;
+`Unsupported`; and an unknown coin.
+
+**README:** the Coin screen.
+
+### Milestone 10.3 — `feature/web-price-chart`
+
+The price chart on the Coin screen, over 7, 30, 90, or 365 days — the
+deepest range both providers' plans serve. Plain C# computes the geometry:
+it scales the dates and prices into the plot, places ticks on round numbers,
+at two densities for the narrow and the wide chart, and builds the path. The
+`<price-chart>` tag helper draws it as SVG, with HTML axis labels, the
+container's width choosing the tick density, and a table of the points for
+screen readers.
+
+Tests cover an empty series, one point, a flat series, a series across a
+wide price range, ticks on round numbers at both densities, and the tag
+helper's markup through `ProcessAsync`.
+
+**README:** the chart's ranges, and that each view of it calls the provider,
+uncached.
+
+## Phase 11 — Stored features
+
+### Milestone 11.1 — `feature/web-watchlists`
+
+The Watchlists screen: create, rename, and delete watchlists; add and remove
+coins in place; and prices in a chosen currency, with a button to refresh
+them. Deleting asks first — on a
+confirmation page without JavaScript, in place with htmx. A duplicate name's
+`Conflict` and an unknown coin's `RuleViolated` show at the field. Coin
+fields from here on suggest the ids already in watchlists, portfolios, and
+alerts, since the API has no coin search, and the Coin screen gains "Add to
+watchlist". The antiforgery header for htmx requests not made from a form
+arrives here, with the first write.
+
+Tests cover each handler's success and each failure it can meet, the
+partial answered to htmx against the redirect answered otherwise, an htmx
+`POST` without its token refused, the coin suggestions, and the empty state.
+
+**README:** the Watchlists screen.
+
+### Milestone 11.2 — `feature/web-portfolio-ledger`
+
+The Portfolios screen's ledger: create a portfolio with a name, currency, and
+cost-basis method; update its name and method; delete it; and record, edit,
+and remove transactions, each with an optional fee and a time entered in
+UTC. Every form carries the portfolio's version, read from its `ETag`, and
+every write sends it as `If-Match`. A `PreconditionFailed` reloads the latest
+portfolio, says it changed since it was opened, and keeps what was entered so
+it can be applied again. A `RuleViolated`, such as an oversell, shows its
+detail at the field. On a phone each transaction takes two lines, and tapping
+it reveals its actions.
+
+Tests cover each write's success, the `If-Match` sent, `PreconditionFailed`,
+`Conflict`, `RuleViolated` with its detail, the entered values kept after a
+failure, and the redirect and partial answers.
+
+**README:** the Portfolios screen, and how an edit made against a stale
+portfolio is handled.
+
+### Milestone 11.3 — `feature/web-portfolio-valuation`
+
+The valuation, under the ledger and loaded after it: htmx fetches it with
+`hx-trigger="load"`, and without JavaScript a link opens it on a page of its
+own. Each holding shows its quantity, market value, share of the portfolio
+as a bar and a percentage, cost basis, and unrealized and realized profit
+and loss; the totals sit over a double rule. Unpriced coins are named and
+left out of the totals, and a provider failure leaves the ledger in place
+with a sentence saying prices are missing. A button refreshes the
+valuation, and changing the cost-basis method shows it under the new one.
+
+Tests cover a fully priced portfolio, an unpriced coin, an empty portfolio,
+a holding sold to zero, each provider failure, and the allocation bar's
+width at 0 and 100 percent.
+
+**README:** the valuation, and the upstream call each load of it makes.
+
+### Milestone 11.4 — `feature/web-alerts`
+
+The Alerts screen. An alert is created with a sentence — "Tell me when
+[coin] goes [above or below] [threshold] [currency]" — and the Coin screen
+gains "Set an alert", filled in for that coin. Alerts are grouped by state,
+and an armed alert awaiting reset says so in words: it waits for the price
+to come back past its threshold before it can trigger again. Updating an
+alert re-arms it; re-arming and deleting are actions of their own. A lost
+race's `Conflict` reloads the alert and says why.
+
+Tests cover each state's wording, each action's success and failures, and
+the sentence form's fields read back from a failed submission.
+
+**README:** the Alerts screen.
+
+### Milestone 11.5 — `feature/web-today`
+
+The Today screen: the alerts triggered since your last visit, under the
+highlighter, with a cookie remembering when that visit was; each portfolio's
+market value and unrealized profit and loss, each loaded on its own so a
+slow one holds up no other; and the prices of a watchlist you pin, also
+remembered in a cookie, from the Watchlists screen, which gains that action
+here. "Check alerts now" calls `POST /alerts/check` and
+shows what triggered and what could not be priced; a `429` shows how long to
+wait, from `Retry-After`.
+
+The screen refreshes on its own every `Web:RefreshSeconds` seconds, read and
+validated at start-up with a message in the style of
+`Alerts:EvaluationSeconds`'s: 300 by default, `0` to turn it off, and only
+while the tab is visible. A button refreshes it now. One refresh costs one
+valuation per portfolio and one watchlist price lookup.
+
+Tests cover the last-visit cookie absent, older and newer than each
+triggered alert; the pinned watchlist absent or deleted; the check's
+answers, its `429`, and its `Retry-After`; and the refresh setting's
+default, its `0`, and each value it rejects.
+
+**README:** the Today screen, `Web:RefreshSeconds`, and what a refresh costs
+upstream.
+
+## Phase 12 — Signature chart and delivery
+
+### Milestone 12.1 — `feature/web-chart-overlays`
+
+The Coin screen's chart gains your marks, in pencil and in Recursive's
+Casual style: your trades in the coin, from every portfolio valued in the
+chart's currency, as dots at their date and unit price, labelled with their
+kind and quantity; and your alerts on the coin in that currency as dashed
+lines at their thresholds, labelled with their direction and state, a
+triggered one with its trigger marked. A threshold beyond the plotted range
+is noted at the chart's edge rather than stretching the scale. On a phone
+the labels move into a list under the chart, and the dots stay.
+
+Tests cover a trade on the first and on the last day of the range, a trade
+outside it, several trades on one day, a portfolio in another currency left
+out, a threshold inside and beyond the range, and a triggered alert.
+
+**README:** what the chart draws of yours.
+
+### Milestone 12.2 — `feature/web-container`
+
+A container image for the web UI, from a Dockerfile of its own beside the
+API's, pinned to the same SDK tag, and a compose file running the two: the
+web UI reaches the API by its service name, the API's port is not published,
+the web UI's is published on the host's loopback address only, and the
+database lives on a named volume. The container smoke check starts the pair
+and checks that Today answers and that its status line reads the API as
+ready.
+
+**README:** the Container image section — the web UI's image, the compose
+file, the settings each container needs, and what the smoke check covers.
