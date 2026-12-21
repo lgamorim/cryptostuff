@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today, cryptostuff design mockup</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="ledger.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="shell">
+  <div class="rail">
+    <a class="wordmark" href="today.html">cryptostuff</a>
+    <nav class="nav" aria-label="Screens">
+      <ul>
+        <li><a href="today.html" aria-current="page">Today</a></li>
+        <li><a href="#main">Market</a></li>
+        <li><a href="#main">Watchlists</a></li>
+        <li><a href="portfolios.html">Portfolios</a></li>
+        <li><a href="#main">Alerts</a></li>
+      </ul>
+    </nav>
+    <p class="status" role="status">
+      <span class="status__mark" aria-hidden="true"></span>
+      <span class="status__short">API ready</span>
+      <span class="status__long">The API is reachable and its database is ready</span>
+    </p>
+  </div>
+
+  <main id="main" class="page">
+    <header class="page__head">
+      <h1>Today</h1>
+      <p class="meta">Monday 21 December 2026, 09:42 UTC</p>
+    </header>
+
+    <div class="today">
+      <div class="today__main">
+        <section class="section" aria-labelledby="alerts-heading">
+          <h2 id="alerts-heading">Two alerts triggered since your last visit</h2>
+          <p class="note">You were last here on 18 Dec 2026 at 22:40 UTC.</p>
+          <div class="table-wrap">
+            <table class="ledger ledger--wide" role="table" aria-labelledby="alerts-heading">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Alert</th>
+                  <th role="columnheader" scope="col" class="num">Price it triggered at</th>
+                  <th role="columnheader" scope="col" class="num">When</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                <tr role="row">
+                  <th role="rowheader" scope="row" class="full lead"><span class="highlight">New: <a href="coin.html">bitcoin</a> went above <span class="amount"><span class="fig">95,000.00</span> <span class="cur">usd</span></span></span></th>
+                  <td role="cell" class="l2 grow num" data-label="at"><span class="amount"><span class="fig">95,208.77</span> <span class="cur">usd</span></span></td>
+                  <td role="cell" class="l2 num">19 Dec 2026, 14:20 UTC</td>
+                </tr>
+                <tr role="row">
+                  <th role="rowheader" scope="row" class="full lead"><span class="highlight">New: <a href="coin.html">pepe</a> went below <span class="amount"><span class="fig">0.00001300</span> <span class="cur">usd</span></span></span></th>
+                  <td role="cell" class="l2 grow num" data-label="at"><span class="amount"><span class="fig">0.00001288</span> <span class="cur">usd</span></span></td>
+                  <td role="cell" class="l2 num">21 Dec 2026, 03:30 UTC</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="actions">
+            <button class="button button--primary" type="button">Check alerts now</button>
+            <a class="button button--quiet" href="#main">See all ten alerts</a>
+          </div>
+          <p class="note" role="status">Checked at 09:42 UTC: nothing new triggered. One armed alert could not be priced and stays armed: matic-network in usd.</p>
+        </section>
+
+        <section class="section" aria-labelledby="portfolios-heading">
+          <h2 id="portfolios-heading">Portfolios</h2>
+          <div class="table-wrap">
+            <table class="ledger" role="table" aria-labelledby="portfolios-heading">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Portfolio</th>
+                  <th role="columnheader" scope="col">Cost basis</th>
+                  <th role="columnheader" scope="col" class="num">Market value</th>
+                  <th role="columnheader" scope="col" class="num">Unrealized</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                <tr role="row">
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink" href="portfolios.html">Long-term</a></th>
+                  <td role="cell" class="l2 grow quiet">fifo</td>
+                  <td role="cell" class="num"><span class="amount"><span class="fig">44,310.19</span> <span class="cur">usd</span></span></td>
+                  <td role="cell" class="l2 num" data-label="unrealized"><span class="amount"><span class="fig">910.45</span> <span class="cur">usd</span></span></td>
+                </tr>
+                <tr role="row">
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink" href="portfolios.html">Trading</a></th>
+                  <td role="cell" class="l2 grow quiet">average-cost</td>
+                  <td role="cell" class="num"><span class="amount"><span class="fig">3,902.10</span> <span class="cur">eur</span></span></td>
+                  <td role="cell" class="l2 num" data-label="unrealized"><span class="amount amount--loss"><span class="fig">(1,005.69)</span> <span class="cur">eur</span></span></td>
+                </tr>
+                <tr role="row">
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink" href="portfolios.html">DCA</a></th>
+                  <td role="cell" class="l2 grow quiet">hifo</td>
+                  <td role="cell" class="num"><span class="amount"><span class="fig">5,748.75</span> <span class="cur">usd</span></span></td>
+                  <td role="cell" class="l2 num" data-label="unrealized"><span class="amount"><span class="fig">184.59</span> <span class="cur">usd</span></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">Long-term leaves out matic-network, which the provider gave no price for. Portfolios in different currencies are not added together.</p>
+        </section>
+      </div>
+
+      <aside class="today__side section" aria-labelledby="pinned-heading">
+        <h2 id="pinned-heading">Majors</h2>
+        <p class="note">Your pinned watchlist, in usd.</p>
+        <div class="table-wrap">
+          <table class="ledger" role="table" aria-labelledby="pinned-heading">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Coin</th>
+                <th role="columnheader" scope="col" class="num">Price</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              <tr role="row">
+                <th role="rowheader" scope="row" class="grow"><a class="rowlink" href="coin.html">bitcoin</a></th>
+                <td role="cell" class="num"><span class="amount"><span class="fig">95,812.44</span> <span class="cur">usd</span></span></td>
+              </tr>
+              <tr role="row">
+                <th role="rowheader" scope="row" class="grow"><a class="rowlink" href="coin.html">ethereum</a></th>
+                <td role="cell" class="num"><span class="amount"><span class="fig">3,412.09</span> <span class="cur">usd</span></span></td>
+              </tr>
+              <tr role="row">
+                <th role="rowheader" scope="row" class="grow"><a class="rowlink" href="coin.html">coinbase-wrapped-staked-eth</a></th>
+                <td role="cell" class="num"><span class="amount"><span class="fig">3,771.52</span> <span class="cur">usd</span></span></td>
+              </tr>
+              <tr role="row">
+                <th role="rowheader" scope="row" class="grow"><a class="rowlink" href="coin.html">solana</a></th>
+                <td role="cell" class="num"><span class="amount"><span class="fig">163.87</span> <span class="cur">usd</span></span></td>
+              </tr>
+              <tr role="row">
+                <th role="rowheader" scope="row" class="grow"><a class="rowlink" href="coin.html">pepe</a></th>
+                <td role="cell" class="num"><span class="amount"><span class="fig">0.00001234</span> <span class="cur">usd</span></span></td>
+              </tr>
+              <tr role="row">
+                <th role="rowheader" scope="row" class="grow"><a class="rowlink" href="coin.html">matic-network</a></th>
+                <td role="cell" class="num"><span class="absent">no price</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p><a class="rowlink" href="#main">Pin another watchlist</a></p>
+      </aside>
+    </div>
+
+    <footer class="section">
+      <p class="note">This screen refreshes every 5 minutes while its tab is in front, and each refresh asks the provider for prices. Last refreshed at 09:42 UTC.</p>
+      <div class="actions">
+        <button class="button" type="button">Refresh now</button>
+      </div>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

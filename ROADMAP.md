@@ -2,7 +2,7 @@
 
 Plan of record for building cryptostuff.
 
-**Status: Phases 1–8 complete; Phases 9–12 planned.** All forty milestones
+**Status: Phases 1–8 complete; Phases 9–12 begun.** All forty milestones
 of Phases 1–8 have shipped — the fifteen of Phases 1–4, the eighteen of
 Phases 5–7, which added persistence-backed create, update, and delete
 operations, and the seven of Phase 8, which added CoinMarketCap as a second
@@ -10,7 +10,8 @@ market data provider — and every project they planned exists and is built
 out. Their sections are kept as the historical plan of record — see git
 history (`git log --oneline`) for the commit that closed each milestone.
 Phases 9–12, fourteen milestones that add a web UI over the REST API, have
-not started.
+begun: Milestone 9.0, the design sign-off, is done, and no web code exists
+yet.
 
 Between Phases 7 and 8 a polish pass hardened what existed, as single changes
 that are not milestones of this plan: an API key on every REST route but
@@ -477,9 +478,10 @@ Taken for Phases 9–12:
 - **Responsive is mandatory, and CI checks it.** Styles are written for a
   phone first and widen at 40 rem and 64 rem, and tables and the chart adapt
   to the width of their container, not the window. On a phone the navigation
-  rail becomes a bottom bar, a wide table gives each row two ruled lines
-  instead of scrolling sideways — keeping explicit `table`, `row`, and `cell`
-  roles, so screen readers still read a table — form text is at least 16 px
+  rail becomes a bottom bar, a wide table gives each row two ruled lines, or
+  a third where its figures cannot fit in two, instead of scrolling
+  sideways — keeping explicit `table`, `row`, and `cell` roles, so screen
+  readers still read a table — form text is at least 16 px
   so iOS does not zoom, and every control is at least 44 px square. A
   Playwright check opens every page, served by the web host on a real local
   port against a faked API with deliberately long data, and fails if a page
@@ -520,39 +522,95 @@ Taken for Phases 9–12:
   triggered alerts pushed to the browser instead of polled for; and a
   24-hour price change.
 
-The design direction, "ledger and pencil", which Milestone 9.0 turns into
-mockups for sign-off and checks in under `docs/design/`. The values it
-approves replace these:
+The design direction, "ledger and pencil", as Milestone 9.0's sign-off
+approved it. The approved mockups of Today, Coin, and Portfolios are in
+[`docs/design/`](docs/design/): static HTML that renders offline — open
+`today.html`, `coin.html`, or `portfolios.html` in a browser — with a
+screenshot of each at 375 and 1280 px in `docs/design/screenshots/`. Their
+stylesheet, `docs/design/ledger.css`, holds the values below as custom
+properties and rules, and nothing those three pages do not use, so it
+settles what this text and a screenshot leave open. Start there before
+building or reviewing a screen.
 
-| Name          | Hex       | Role                                                          |
-|---------------|-----------|---------------------------------------------------------------|
-| Ledger paper  | `#E8EEE6` | The background, a cool sage grey                              |
-| Ruling        | `#B7C7B3` | The lines between ledger rows, and nowhere else               |
-| Iron-gall ink | `#1E2B45` | Text, and gains: "in the black"                               |
-| Red ink       | `#A8261B` | Losses, oversells, and actions that delete                    |
-| Pencil        | `#5A665C` | Secondary text, axis ticks, and the marks you made            |
-| Highlighter   | `#F3D54E` | A stroke behind what is new since your last visit; never text |
+| Name          | Hex       | Role                                                                                      |
+|---------------|-----------|-------------------------------------------------------------------------------------------|
+| Ledger paper  | `#E8EEE6` | The background, a cool sage grey                                                          |
+| Ruling        | `#B7C7B3` | The lines between ledger rows, and nowhere else                                           |
+| Iron-gall ink | `#1E2B45` | Text, and gains: "in the black"; the market's price line, a total's rules, the focus ring |
+| Red ink       | `#A8261B` | Losses, oversells, and actions that delete                                                |
+| Pencil        | `#505C52` | Secondary text, axis ticks, the edges of inputs, and the marks you made                   |
+| Highlighter   | `#F3D54E` | A stroke behind what is new since your last visit; never text, never the only sign        |
 
-- **Two hands.** Recursive, served by the app: its Linear style for
-  everything the market data provider and the ledger say, and its Casual
-  style only for marks you made, such as your trades and thresholds on a
-  chart. Figures are tabular wherever they stack; there is no monospace and
-  no all-caps label.
+Every pair that carries text measures at least 4.5:1:
+
+| Text          | On ledger paper | On highlighter |
+|---------------|-----------------|----------------|
+| Iron-gall ink | 11.98:1         | 9.71:1         |
+| Red ink       | 6.02:1          | 4.88:1         |
+| Pencil        | 5.95:1          | 4.82:1         |
+
+Ledger paper on iron-gall ink, a primary button's text, is 11.98:1. Ruling
+is 1.50:1 against the paper and the highlighter 1.23:1, too faint to carry
+meaning alone: ruling only separates rows, an input's edge is pencil, and
+whatever is highlighted also starts with the word "New". The pencil first
+proposed, `#5A665C`, measured 4.14:1 on the highlighter and was darkened.
+
+- **Two hands.** Recursive, one variable font served by the app: its Linear
+  style (`"MONO" 0, "CASL" 0, "CRSV" 0.5`) for everything the market data
+  provider and the ledger say, and its Casual style
+  (`"CASL" 1, "CRSV" 1, "slnt" -5`) only for marks you made: your trades and
+  thresholds on a chart, and the list of them under it. Text is 16 px,
+  secondary text 14 px, and captions and the bottom bar 13 px; headings are
+  18, 22, and 28 px, the larger two 24 and 36 px from 64 rem. Weights are
+  400 for text; 500 for navigation links, column headings, and the list of
+  a chart's marks; 600 for buttons, field labels, a mark's label or key on
+  the plot, and a row's leading cell, except a coin in the pinned
+  watchlist's prices, which stays 400; 700 for headings, the label of a
+  total's row, whose figures stay 400, the numbers and letters of that
+  list, and the words a problem's panel opens with; and 800 for a page's
+  title, the wordmark, and the current screen in the navigation. Figures
+  are tabular wherever they stack; there is no monospace and no all-caps
+  label. A currency code is written lower-case, as the API gives it, after
+  its figure, or once in the column heading where a whole table is in one
+  currency.
 - **Accounting conventions over colour.** A loss is red and in parentheses,
-  `(1,005.69)`, so its sign never rests on colour alone, and a final total
-  sits over a double rule.
+  `(1,005.69)`, so its sign never rests on colour alone; in a column, a
+  figure that is not a loss leaves the width of a closing parenthesis after
+  it, so the digits line up. A final total sits under a single rule and
+  over a double one. A missing figure is said in words: `unpriced`,
+  `no price`, `not reported`.
 - **Shape carries meaning.** Content is left-aligned; ledger tables have
-  square corners, and only what can be pressed is rounded.
+  square corners, and only what can be pressed is rounded, by 8 px. One
+  ledger line is 44 px, which is also the smallest a control may be. Focus
+  is a 3 px ink outline, 2 px clear of the control.
+- **Layout.** On a phone, a top line holds the wordmark and the status
+  line, and a 56 px bottom bar the five screens: Today, Market, Watchlists,
+  Portfolios, Alerts. From 40 rem the bar becomes a rail 10.5 rem wide, and
+  13 rem from 64 rem, with the status line at its foot. The Coin screen has
+  no entry of its own: while it shows, Market is marked as the current
+  section. Content is at most 68 rem wide, and running text 38 rem. A
+  table is laid out as a full table once its container is 34 rem wide, or
+  54 rem for the seven-column ledger and valuation; narrower, each row
+  takes two ruled lines, and a third wherever its figures cannot fit in
+  two, as in the valuation and in a coin's market data. Today's alerts
+  keep their two lines, a sentence over its price and time, at any width.
 - **One bold element.** The Coin screen's chart, with your trades and alert
   thresholds pencilled onto the market's price line, is where the design
-  spends its boldness; every other screen stays quiet.
+  spends its boldness; every other screen stays quiet. The line is ink,
+  2 px. A buy is a filled pencil dot, a sell an open ring, a threshold a
+  dashed pencil line, and a stroke across a triggered alert's line marks
+  when it triggered. The plot is 15 rem tall; once the chart's container is
+  40 rem wide it is 24 rem tall, with the denser ticks and each mark's
+  label beside it. Narrower, the dots carry numbers and the thresholds
+  letters, keyed to the list under the chart.
 - **Motion answers you.** The one exception is the highlighter stroke on
-  Today, drawn once on arrival, and not at all when reduced motion is asked
-  for.
+  Today, drawn once on arrival, over about half a second, and not at all
+  when reduced motion is asked for.
 - **Errors say what to do next.** Each error code has a sentence naming what
   happened and the next step, such as, for a stale `If-Match`, "This
   portfolio changed since you opened it. Reload it, then make your change
-  again."
+  again." A problem's panel carries a red bar and opens with words that
+  say what it is, and a field's error sits under the field.
 
 ---
 

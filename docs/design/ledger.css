@@ -1,0 +1,1374 @@
+/*
+  cryptostuff web UI — "ledger and pencil"
+  Shared stylesheet of the design mockups. Written for a phone first;
+  the page widens at 40rem and 64rem, and tables and the chart adapt to
+  the width of their own container.
+*/
+
+:root {
+  /* Palette */
+  --paper: #E8EEE6;        /* Ledger paper: the background */
+  --ruling: #B7C7B3;       /* Ruling: lines between ledger rows, nowhere else */
+  --ink: #1E2B45;          /* Iron-gall ink: text, gains, the market's line */
+  --red: #A8261B;          /* Red ink: losses, oversells, actions that delete */
+  --pencil: #505C52;       /* Pencil: secondary text, ticks, control edges, your marks */
+  --highlighter: #F3D54E;  /* Highlighter: a stroke behind what is new; never text */
+
+  /* Type scale, in rem so form text never drops under 16px */
+  --size-caption: 0.8125rem;
+  --size-small: 0.875rem;
+  --size-body: 1rem;
+  --size-h3: 1.125rem;
+  --size-h2: 1.375rem;
+  --size-h1: 1.75rem;
+
+  /* Layout */
+  --line: 2.75rem;         /* one ledger line: 44px, also the smallest control */
+  --gap: 1rem;
+  --radius: 0.5rem;        /* only what can be pressed is rounded */
+  --rail: 10.5rem;
+  --bar: 3.5rem;
+  --measure: 38rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Recursive", ui-sans-serif, system-ui, sans-serif;
+  font-size: var(--size-body);
+  line-height: 1.5;
+  /* The ledger's hand: Recursive Linear. */
+  font-variation-settings: "MONO" 0, "CASL" 0, "CRSV" 0.5;
+  padding-block-end: var(--bar);
+}
+
+/* The pencil's hand: Recursive Casual, for the marks you made and nothing else. */
+.pencil-hand {
+  font-variation-settings: "MONO" 0, "CASL" 1, "CRSV" 1, "slnt" -5;
+  color: var(--pencil);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--size-h1);
+  font-weight: 800;
+}
+
+h2 {
+  font-size: var(--size-h2);
+  font-weight: 700;
+}
+
+h3 {
+  font-size: var(--size-h3);
+  font-weight: 700;
+}
+
+p {
+  margin: 0;
+  max-inline-size: var(--measure);
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.vh {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  z-index: 3;
+  padding: 0.625rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: var(--radius);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* ---------- Shell: a top line and a bottom bar on a phone, a rail from 40rem ---------- */
+
+.rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 0.25rem 1rem;
+  border-block-end: 1.5px solid var(--ink);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--line);
+  font-weight: 800;
+  font-size: var(--size-h3);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--size-small);
+  color: var(--pencil);
+}
+
+/* The words always say the state; the mark only accompanies them. */
+.status__mark {
+  flex: none;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.status__long {
+  display: none;
+}
+
+.nav {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 2;
+  background: var(--paper);
+  border-block-start: 1.5px solid var(--ink);
+}
+
+.nav ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav li {
+  flex: 1 1 auto;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--bar);
+  min-inline-size: var(--line);
+  padding-inline: 0.375rem;
+  border-block-start: 4px solid transparent;
+  font-size: var(--size-caption);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.nav a[aria-current] {
+  border-block-start-color: var(--ink);
+  font-weight: 800;
+}
+
+.page {
+  padding: 1.25rem 1rem 2rem;
+}
+
+.page > * + * {
+  margin-block-start: 2rem;
+}
+
+@media (min-width: 40rem) {
+  body {
+    padding-block-end: 0;
+  }
+
+  .shell {
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+    min-block-size: 100vh;
+  }
+
+  .rail {
+    position: sticky;
+    inset-block-start: 0;
+    block-size: 100vh;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 1.5rem;
+    padding: 1.25rem 0 1.25rem;
+    border-block-end: 0;
+    border-inline-end: 1.5px solid var(--ink);
+  }
+
+  .wordmark,
+  .status {
+    padding-inline: 1.25rem;
+  }
+
+  .status {
+    margin-block-start: auto;
+    align-items: flex-start;
+  }
+
+  .status__mark {
+    margin-block-start: 0.4em;
+  }
+
+  .status__short {
+    display: none;
+  }
+
+  .status__long {
+    display: inline;
+  }
+
+  .nav {
+    position: static;
+    border-block-start: 0;
+  }
+
+  .nav ul {
+    flex-direction: column;
+  }
+
+  .nav a {
+    justify-content: flex-start;
+    min-block-size: var(--line);
+    padding-inline: 1.25rem 0.75rem;
+    border-block-start: 0;
+    border-inline-start: 4px solid transparent;
+    padding-inline-start: calc(1.25rem - 4px);
+    font-size: var(--size-body);
+  }
+
+  .nav a[aria-current] {
+    border-inline-start-color: var(--ink);
+  }
+
+  .page {
+    padding: 2rem 2rem 3rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --rail: 13rem;
+    --size-h1: 2.25rem;
+    --size-h2: 1.5rem;
+  }
+
+  .page {
+    padding: 2.5rem 3rem 4rem;
+    max-inline-size: 68rem;
+  }
+
+  .page > * + * {
+    margin-block-start: 2.5rem;
+  }
+}
+
+/* ---------- Page furniture ---------- */
+
+.page__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
+.page__head h1 {
+  margin-inline-end: auto;
+}
+
+.meta,
+.note {
+  color: var(--pencil);
+  font-size: var(--size-small);
+}
+
+.section > * + * {
+  margin-block-start: 0.75rem;
+}
+
+.section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.section__head > :first-child {
+  margin-inline-end: auto;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+/* A problem says what happened and what to do next. Its red bar never stands alone: the words open with what it is. */
+.problem {
+  padding: 0.75rem 1rem;
+  border-inline-start: 4px solid var(--red);
+  max-inline-size: var(--measure);
+}
+
+.problem strong {
+  color: var(--red);
+}
+
+/* ---------- Controls: everything pressable is rounded and at least 44px ---------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--line);
+  min-inline-size: var(--line);
+  padding: 0 1rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.button--primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.button--primary:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.button--delete {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.button--delete:hover {
+  background: var(--red);
+  color: var(--paper);
+}
+
+.button--quiet,
+.button--quiet.button--delete {
+  border-color: transparent;
+  padding-inline: 0.5rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.button[aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* A link that stands on a line of its own, as a coin's id does in a table, is a control too. */
+.rowlink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--line);
+  min-inline-size: var(--line);
+  overflow-wrap: anywhere;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.field label,
+.field .label {
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+
+.field .hint {
+  font-weight: 400;
+  color: var(--pencil);
+}
+
+input,
+select {
+  inline-size: 100%;
+  min-block-size: var(--line);
+  padding: 0 0.75rem;
+  border: 1.5px solid var(--pencil);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--size-body);
+  font-variant-numeric: tabular-nums;
+}
+
+input[aria-invalid="true"] {
+  border: 2px solid var(--red);
+}
+
+.field__error {
+  color: var(--red);
+  font-size: var(--size-small);
+  max-inline-size: none;
+}
+
+.form {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.form .field--wide,
+.form .form__submit {
+  grid-column: 1 / -1;
+}
+
+.form-wrap {
+  container-type: inline-size;
+}
+
+.form .problem {
+  grid-column: 1 / -1;
+}
+
+@container (min-width: 40rem) {
+  .form--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .form--three .field--wide {
+    grid-column: auto;
+  }
+}
+
+/* ---------- Amounts: accounting conventions over colour ---------- */
+
+.amount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount--loss {
+  color: var(--red);
+}
+
+.cur {
+  color: var(--pencil);
+  font-size: var(--size-small);
+}
+
+.amount--loss .cur {
+  color: inherit;
+}
+
+.absent {
+  color: var(--pencil);
+}
+
+/* ---------- The highlighter: behind what is new since your last visit ---------- */
+
+.highlight {
+  padding: 0.1em 0.3em;
+  margin-inline: -0.3em;
+  border-radius: 0.3em 0.9em 0.4em 0.8em / 0.9em 0.4em 0.8em 0.3em;
+  background: linear-gradient(var(--highlighter), var(--highlighter)) no-repeat 0 55% / 100% 78%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .highlight {
+    animation: stroke 0.55s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  }
+
+  tr:nth-child(2) .highlight {
+    animation-delay: 0.18s;
+  }
+
+  @keyframes stroke {
+    from {
+      background-size: 0 78%;
+    }
+  }
+}
+
+/* ---------- Ledger tables ----------
+   On a phone a row takes two ruled lines, and a third where its figures cannot
+   fit in two; the table, row and cell roles are written out in the markup
+   because these display values would otherwise drop them. In a wide enough
+   container it is an ordinary table again. */
+
+.table-wrap {
+  container-type: inline-size;
+}
+
+.ledger {
+  display: block;
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  border-block-start: 1.5px solid var(--ink);
+}
+
+.ledger thead {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ledger tbody,
+.ledger tfoot {
+  display: block;
+}
+
+.ledger tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1rem;
+  padding-block: 0.375rem;
+  border-block-end: 1px solid var(--ruling);
+}
+
+/* Two empty items as wide as the row break it into its lines. */
+.ledger tr::before,
+.ledger tr::after {
+  content: "";
+  flex: 0 0 100%;
+}
+
+.ledger tr::before {
+  order: 2;
+}
+
+.ledger tr::after {
+  order: 4;
+}
+
+.ledger th,
+.ledger td {
+  display: block;
+  order: 1;
+  padding: 0;
+  text-align: start;
+  font-weight: 400;
+  min-inline-size: 0;
+}
+
+.ledger .l2 {
+  order: 3;
+  font-size: var(--size-small);
+}
+
+.ledger .l3 {
+  order: 5;
+  font-size: var(--size-small);
+}
+
+.ledger .grow {
+  flex: 1 1 0;
+}
+
+.ledger .keep {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+
+.ledger .full {
+  flex: 1 1 100%;
+}
+
+.ledger .lead {
+  font-weight: 600;
+}
+
+.ledger .quiet {
+  color: var(--pencil);
+}
+
+.ledger [data-label]::before {
+  content: attr(data-label) " ";
+  color: var(--pencil);
+  font-size: var(--size-caption);
+}
+
+/* A figure under its caption, where a line holds several. */
+.ledger .stack {
+  flex: 1 1 0;
+  padding-block: 0.25rem;
+}
+
+.ledger .stack[data-label]::before {
+  display: block;
+}
+
+/* A caption at one edge and its figure at the other, on a line of its own. */
+.ledger .spread {
+  flex: 1 1 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.125rem;
+}
+
+.ledger tfoot tr {
+  border-block-start: 1.5px solid var(--ink);
+  border-block-end: 4px double var(--ink);
+}
+
+.ledger tfoot th {
+  font-weight: 700;
+}
+
+/* A transaction's actions open when its row is tapped, without script. */
+.ledger .row-actions {
+  display: none;
+  flex: 1 1 100%;
+  gap: 0.75rem;
+  padding-block: 0.5rem 0.375rem;
+}
+
+.ledger tr:target .row-actions,
+.ledger tr.is-open .row-actions {
+  display: flex;
+}
+
+.ledger tr:target,
+.ledger tr.is-open {
+  border-inline-start: 4px solid var(--ink);
+  padding-inline-start: 0.75rem;
+}
+
+.ledger tr {
+  position: relative;
+}
+
+/* The whole row is the tap target: the link in it stretches over the row. */
+.ledger .row-toggle {
+  text-decoration: none;
+}
+
+.ledger .row-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.ledger .row-actions > * {
+  position: relative;
+  z-index: 1;
+}
+
+.bar {
+  display: block;
+  block-size: 0.5rem;
+  border-block-end: 1px solid var(--pencil);
+}
+
+.bar > span {
+  display: block;
+  block-size: 100%;
+  background: var(--ink);
+}
+
+.allocation {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.allocation .bar {
+  flex: 1 1 auto;
+  max-inline-size: 9rem;
+}
+
+.allocation .percent {
+  flex: none;
+  min-inline-size: 3.75rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A cell that only a full table needs, such as an empty one under a total. */
+.ledger .wide-only {
+  display: none;
+}
+
+/* The table proper, once its container can hold every column. */
+@container (min-width: 34rem) {
+  .ledger:not(.ledger--wide) {
+    display: table;
+
+    & thead {
+      position: static;
+      display: table-header-group;
+      inline-size: auto;
+      block-size: auto;
+      clip-path: none;
+    }
+
+    & tbody {
+      display: table-row-group;
+    }
+
+    & tr {
+      display: table-row;
+    }
+
+    & tr::before,
+    & tr::after {
+      content: none;
+    }
+
+    & th,
+    & td {
+      display: table-cell;
+      block-size: var(--line);
+      padding: 0.375rem 0.75rem;
+      font-size: var(--size-body);
+      vertical-align: baseline;
+    }
+
+    & th:first-child {
+      padding-inline-start: 0;
+    }
+
+    & th:last-child,
+    & td:last-child {
+      padding-inline-end: 0;
+    }
+
+    & thead th {
+      block-size: auto;
+      padding-block: 0.5rem;
+      border-block-end: 1.5px solid var(--ink);
+      color: var(--pencil);
+      font-size: var(--size-small);
+      font-weight: 500;
+      vertical-align: bottom;
+    }
+
+    & .num {
+      text-align: end;
+    }
+
+    & .l2,
+    & .l3 {
+      font-size: var(--size-body);
+    }
+
+    & [data-label]::before {
+      content: none;
+    }
+
+    & .spread {
+      display: table-cell;
+    }
+
+    & tbody td.num .amount:not(.amount--loss) .fig::after {
+      content: ")";
+      visibility: hidden;
+    }
+  }
+}
+
+@container (min-width: 54rem) {
+  .ledger--wide {
+    display: table;
+
+    & thead {
+      position: static;
+      display: table-header-group;
+      inline-size: auto;
+      block-size: auto;
+      clip-path: none;
+    }
+
+    & tbody {
+      display: table-row-group;
+    }
+
+    & tfoot {
+      display: table-footer-group;
+    }
+
+    & tr {
+      display: table-row;
+    }
+
+    & tr::before,
+    & tr::after {
+      content: none;
+    }
+
+    & th,
+    & td {
+      display: table-cell;
+      block-size: var(--line);
+      padding: 0.375rem 0.625rem;
+      font-size: var(--size-body);
+      vertical-align: baseline;
+    }
+
+    & th:first-child,
+    & td:first-child {
+      padding-inline-start: 0;
+    }
+
+    & th:last-child,
+    & td:last-child {
+      padding-inline-end: 0;
+    }
+
+    & thead th {
+      block-size: auto;
+      padding-block: 0.5rem;
+      border-block-end: 1.5px solid var(--ink);
+      color: var(--pencil);
+      font-size: var(--size-small);
+      font-weight: 500;
+      vertical-align: bottom;
+    }
+
+    & .num {
+      text-align: end;
+    }
+
+    & .l2,
+    & .l3 {
+      font-size: var(--size-body);
+    }
+
+    & [data-label]::before {
+      content: none;
+    }
+
+    & tbody td.num .amount:not(.amount--loss) .fig::after,
+    & tfoot td.num .amount:not(.amount--loss) .fig::after {
+      content: ")";
+      visibility: hidden;
+    }
+
+    & tfoot th,
+    & tfoot td {
+      border-block-start: 1.5px solid var(--ink);
+      border-block-end: 4px double var(--ink);
+    }
+
+    & tr:target,
+    & tr.is-open {
+      border-inline-start: 0;
+      padding-inline-start: 0;
+    }
+
+    & .row-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.25rem;
+      padding: 0;
+    }
+
+    & .row-toggle {
+      pointer-events: none;
+    }
+
+    & .row-toggle::after {
+      content: none;
+    }
+
+    & .allocation .bar {
+      inline-size: 6rem;
+      flex: none;
+    }
+
+    & .allocation {
+      justify-content: flex-end;
+    }
+
+    & .wide-only {
+      display: table-cell;
+    }
+  }
+}
+
+@container (min-width: 54rem) {
+  .tap-hint {
+    display: none;
+  }
+}
+
+/* ---------- Today ---------- */
+
+.today {
+  display: grid;
+  gap: 2rem;
+}
+
+.today__main {
+  display: grid;
+  gap: 2rem;
+  min-inline-size: 0;
+}
+
+.today__side {
+  min-inline-size: 0;
+}
+
+@media (min-width: 64rem) {
+  .today {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  .today__main {
+    gap: 2.5rem;
+  }
+}
+
+/* ---------- Portfolios ---------- */
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portfolio > * + * {
+  margin-block-start: 2rem;
+}
+
+/* ---------- Coin ---------- */
+
+.coin-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.875rem;
+  align-items: center;
+}
+
+.coin-head__image {
+  grid-row: span 2;
+  inline-size: 3rem;
+  block-size: 3rem;
+}
+
+.coin-head .actions {
+  grid-column: 1 / -1;
+  margin-block-start: 0.75rem;
+}
+
+.chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1.5rem;
+}
+
+.chart-controls h2 {
+  flex: 1 1 100%;
+}
+
+@media (min-width: 64rem) {
+  .chart-controls h2 {
+    flex: 1 1 auto;
+    padding-block-end: 0.5rem;
+  }
+}
+
+.ranges {
+  display: flex;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranges .button {
+  padding-inline: 0.625rem;
+}
+
+.currency-form {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.currency-form .field {
+  inline-size: 6rem;
+}
+
+/* The chart: the one bold element. The market's line is ink; what is yours is pencil. */
+.chart-wrap {
+  container-type: inline-size;
+}
+
+.chart {
+  --plot-h: 15rem;
+  --axis-w: 3.5rem;
+  position: relative;
+  margin: 0;
+}
+
+.chart__plot {
+  position: relative;
+  block-size: var(--plot-h);
+  margin-inline-start: var(--axis-w);
+  border-block-end: 1.5px solid var(--ink);
+  border-inline-start: 1.5px solid var(--ink);
+}
+
+.chart__plot svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.chart__price {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart__tick {
+  stroke: var(--pencil);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart__threshold {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1.5;
+  stroke-dasharray: 7 6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart__trigger {
+  stroke: var(--pencil);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A zero-length stroke with round caps stays a round dot however the plot is stretched. */
+.chart__dot {
+  stroke: var(--pencil);
+  stroke-width: 12;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart__dot-hole {
+  stroke: var(--paper);
+  stroke-width: 6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart__yaxis,
+.chart__xaxis,
+.chart__keys {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pencil);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__yaxis li {
+  position: absolute;
+  inset-inline-end: 100%;
+  inset-block-start: var(--y);
+  padding-inline-end: 0.375rem;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.chart__xaxis {
+  position: relative;
+  block-size: 1.5rem;
+  margin-inline-start: var(--axis-w);
+}
+
+.chart__xaxis li {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: 0.25rem;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* The denser ticks show only where the chart is wide. */
+.chart .dense {
+  display: none;
+}
+
+.chart__keys li {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  transform: translate(0.45rem, -1.45rem);
+  padding-inline: 0.15rem;
+  background: var(--paper);
+  font-size: var(--size-small);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.chart__keys li.key--start {
+  inset-inline-start: 0.375rem;
+  transform: translate(0, -1.3rem);
+}
+
+.chart__keys li.key--edge {
+  inset-inline-start: 0.375rem;
+  inset-block-start: 0.125rem;
+  transform: none;
+}
+
+.marks {
+  margin: 0.75rem 0 0;
+  padding-inline-start: 1.75rem;
+  font-size: var(--size-body);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.marks li {
+  padding-block: 0.3rem;
+}
+
+.marks li::marker {
+  font-weight: 700;
+}
+
+.marks--alerts {
+  margin-block-start: 0;
+  list-style-type: lower-alpha;
+}
+
+.marks .short::after {
+  content: " ";
+}
+
+.chart figcaption {
+  margin-block-start: 0.75rem;
+  color: var(--pencil);
+  font-size: var(--size-small);
+  max-inline-size: var(--measure);
+}
+
+.chart figcaption p + p {
+  margin-block-start: 0.375rem;
+}
+
+@container (min-width: 40rem) {
+  .chart {
+    --plot-h: 24rem;
+    --axis-w: 4.25rem;
+  }
+
+  .chart .dense {
+    display: revert;
+  }
+
+  .chart__keys {
+    display: none;
+  }
+
+  /* The lists lie over the plot, each mark beside its dot or on its line. */
+  .marks {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: var(--axis-w) 0;
+    block-size: var(--plot-h);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--size-small);
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  .marks li {
+    position: absolute;
+    inset-inline-start: var(--x);
+    inset-block-start: var(--y);
+    padding: 0 0.25rem;
+    background: var(--paper);
+    white-space: nowrap;
+    line-height: 1.3;
+  }
+
+  .marks .long {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .marks li.at-se {
+    transform: translate(0.55rem, 0.4rem);
+  }
+
+  .marks li.at-ne {
+    transform: translate(0.55rem, -1.7rem);
+  }
+
+  .marks li.at-s {
+    transform: translate(-50%, 0.6rem);
+  }
+
+  /* A threshold's words sit on its line, at whichever end the price leaves clear. */
+  .marks li.on-line {
+    transform: translateY(-1.45rem);
+    background: none;
+  }
+
+  .marks li.on-line--start {
+    inset-inline-start: 0.5rem;
+  }
+
+  .marks li.on-line--end {
+    inset-inline: auto 0.5rem;
+  }
+
+  .marks li.on-edge {
+    inset-inline: auto 0.5rem;
+    inset-block-start: 0.25rem;
+    background: none;
+  }
+}
+
+.coin-grid {
+  display: grid;
+  gap: 2rem;
+}
+
+.coin-grid > * {
+  min-inline-size: 0;
+}
+
+@media (min-width: 64rem) {
+  .coin-head {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .coin-head .actions {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    margin-block-start: 0;
+  }
+
+  .coin-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 3rem;
+    align-items: start;
+  }
+}
+
+.description {
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-inline: 0;
+  margin-block-end: 0;
+  border-block-start: 1.5px solid var(--ink);
+}
+
+.facts dt,
+.facts dd {
+  margin: 0;
+  padding-block: 0.5rem;
+  border-block-end: 1px solid var(--ruling);
+}
+
+.facts dd {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-form {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.date-form .field {
+  flex: 0 1 12rem;
+}

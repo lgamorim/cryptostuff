@@ -1,0 +1,9 @@
+/* Recursive, both hands from one variable font, served from beside the pages so they render offline.
+   The file is the Latin subset; fonts/OFL.txt is its licence. */
+@font-face {
+  font-family: "Recursive";
+  font-style: oblique 0deg 15deg;
+  font-weight: 300 1000;
+  font-display: swap;
+  src: url("fonts/Recursive-latin.woff2") format("woff2");
+}

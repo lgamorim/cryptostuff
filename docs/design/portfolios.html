@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolios, cryptostuff design mockup</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="ledger.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="shell">
+  <div class="rail">
+    <a class="wordmark" href="today.html">cryptostuff</a>
+    <nav class="nav" aria-label="Screens">
+      <ul>
+        <li><a href="today.html">Today</a></li>
+        <li><a href="#main">Market</a></li>
+        <li><a href="#main">Watchlists</a></li>
+        <li><a href="portfolios.html" aria-current="page">Portfolios</a></li>
+        <li><a href="#main">Alerts</a></li>
+      </ul>
+    </nav>
+    <p class="status" role="status">
+      <span class="status__mark" aria-hidden="true"></span>
+      <span class="status__short">API ready</span>
+      <span class="status__long">The API is reachable and its database is ready</span>
+    </p>
+  </div>
+
+  <main id="main" class="page">
+    <header class="page__head">
+      <h1>Portfolios</h1>
+    </header>
+
+    <nav class="section" aria-label="Your portfolios">
+      <ul class="picker">
+        <li><a class="button" href="portfolios.html" aria-current="true">Long-term</a></li>
+        <li><a class="button" href="portfolios.html">Trading</a></li>
+        <li><a class="button" href="portfolios.html">DCA</a></li>
+        <li><a class="button button--quiet" href="#main">New portfolio</a></li>
+      </ul>
+    </nav>
+
+    <article class="portfolio" aria-labelledby="portfolio-heading">
+      <header class="section">
+        <div class="section__head">
+          <h2 id="portfolio-heading">Long-term</h2>
+          <a class="button" href="#main">Rename or change method</a>
+          <button class="button button--delete" type="button">Delete portfolio</button>
+        </div>
+        <p class="note">Valued in usd, with cost basis by fifo. Ten transactions.</p>
+      </header>
+
+      <section class="section" aria-labelledby="ledger-heading">
+        <h3 id="ledger-heading">Ledger</h3>
+        <div class="table-wrap">
+          <p class="note tap-hint">Times are in UTC. Tap a transaction to edit or remove it.</p>
+          <table class="ledger ledger--wide" role="table" aria-labelledby="ledger-heading">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">When, UTC</th>
+                <th role="columnheader" scope="col">Kind</th>
+                <th role="columnheader" scope="col">Coin</th>
+                <th role="columnheader" scope="col" class="num">Quantity</th>
+                <th role="columnheader" scope="col" class="num">Unit price, usd</th>
+                <th role="columnheader" scope="col" class="num">Fee, usd</th>
+                <th role="columnheader" scope="col"><span class="vh">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+                <tr role="row" id="tx-1">
+                  <td role="cell" class="l2 keep quiet">14 Mar 2025, 10:02</td>
+                  <td role="cell">buy</td>
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink row-toggle" href="#tx-1">bitcoin<span class="vh">, show its actions</span></a></th>
+                  <td role="cell" class="num">0.25</td>
+                  <td role="cell" class="l2 num" data-label="at"><span class="amount"><span class="fig">82,150.00</span></span></td>
+                  <td role="cell" class="l2 num" data-label="fee"><span class="amount"><span class="fig">20.54</span></span></td>
+                  <td role="cell" class="l3 row-actions">
+                    <a class="button button--quiet" href="#record">Edit<span class="vh"> transaction 1</span></a>
+                    <button class="button button--quiet button--delete" type="button">Remove<span class="vh"> transaction 1</span></button>
+                  </td>
+                </tr>
+                <tr role="row" id="tx-2">
+                  <td role="cell" class="l2 keep quiet">02 Apr 2025, 14:26</td>
+                  <td role="cell">buy</td>
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink row-toggle" href="#tx-2">solana<span class="vh">, show its actions</span></a></th>
+                  <td role="cell" class="num">12</td>
+                  <td role="cell" class="l2 num" data-label="at"><span class="amount"><span class="fig">148.20</span></span></td>
+                  <td role="cell" class="l2 num" data-label="fee"><span class="amount"><span class="fig">1.78</span></span></td>
+                  <td role="cell" class="l3 row-actions">
+                    <a class="button button--quiet" href="#record">Edit<span class="vh"> transaction 2</span></a>
+                    <button class="button button--quiet button--delete" type="button">Remove<span class="vh"> transaction 2</span></button>
+                  </td>
+                </tr>
+                <tr role="row" id="tx-3">
+                  <td role="cell" class="l2 keep quiet">02 Jun 2025, 16:40</td>
+                  <td role="cell">buy</td>
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink row-toggle" href="#tx-3">ethereum<span class="vh">, show its actions</span></a></th>
+                  <td role="cell" class="num">3</td>
+                  <td role="cell" class="l2 num" data-label="at"><span class="amount"><span class="fig">2,540.10</span></span></td>
+                  <td role="cell" class="l2 num" data-label="fee"><span class="amount"><span class="fig">7.62</span></span></td>
+                  <td role="cell" class="l3 row-actions">
+                    <a class="button button--quiet" href="#record">Edit<span class="vh"> transaction 3</span></a>
+                    <button class="button button--quiet button--delete" type="button">Remove<span class="vh"> transaction 3</span></button>
+                  </td>
+                </tr>
+                <tr role="row" id="tx-4">
+                  <td role="cell" class="l2 keep quiet">19 Sep 2025, 08:15</td>
+                  <td role="cell">buy</td>
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink row-toggle" href="#tx-4">coinbase-wrapped-staked-eth<span class="vh">, show its actions</span></a></th>
+                  <td role="cell" class="num">1.5</td>
+                  <td role="cell" class="l2 num" data-label="at"><span class="amount"><span class="fig">4,912.36</span></span></td>
+                  <td role="cell" class="l2 num" data-label="fee"><span class="amount"><span class="fig">0.00</span></span></td>
+                  <td role="cell" class="l3 row-actions">
+                    <a class="button button--quiet" href="#record">Edit<span class="vh"> transaction 4</span></a>
+                    <button class="button button--quiet button--delete" type="button">Remove<span class="vh"> transaction 4</span></button>
+                  </td>
+                </tr>
+                <tr role="row" id="tx-5">
+                  <td role="cell" class="l2 keep quiet">27 Oct 2025, 11:51</td>
+                  <td role="cell">sell</td>
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink row-toggle" href="#tx-5">solana<span class="vh">, show its actions</span></a></th>
+                  <td role="cell" class="num">12</td>
+                  <td role="cell" class="l2 num" data-label="at"><span class="amount"><span class="fig">176.45</span></span></td>
+                  <td role="cell" class="l2 num" data-label="fee"><span class="amount"><span class="fig">2.12</span></span></td>
+                  <td role="cell" class="l3 row-actions">
+                    <a class="button button--quiet" href="#record">Edit<span class="vh"> transaction 5</span></a>
+                    <button class="button button--quiet button--delete" type="button">Remove<span class="vh"> transaction 5</span></button>
+                  </td>
+                </tr>
+                <tr role="row" id="tx-6">
+                  <td role="cell" class="l2 keep quiet">08 Jan 2026, 21:30</td>
+                  <td role="cell">buy</td>
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink row-toggle" href="#tx-6">pepe<span class="vh">, show its actions</span></a></th>
+                  <td role="cell" class="num">250,000,000</td>
+                  <td role="cell" class="l2 num" data-label="at"><span class="amount"><span class="fig">0.00001742</span></span></td>
+                  <td role="cell" class="l2 num" data-label="fee"><span class="amount"><span class="fig">4.36</span></span></td>
+                  <td role="cell" class="l3 row-actions">
+                    <a class="button button--quiet" href="#record">Edit<span class="vh"> transaction 6</span></a>
+                    <button class="button button--quiet button--delete" type="button">Remove<span class="vh"> transaction 6</span></button>
+                  </td>
+                </tr>
+                <tr role="row" id="tx-7">
+                  <td role="cell" class="l2 keep quiet">23 Apr 2026, 13:05</td>
+                  <td role="cell">sell</td>
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink row-toggle" href="#tx-7">ethereum<span class="vh">, show its actions</span></a></th>
+                  <td role="cell" class="num">1</td>
+                  <td role="cell" class="l2 num" data-label="at"><span class="amount"><span class="fig">3,105.75</span></span></td>
+                  <td role="cell" class="l2 num" data-label="fee"><span class="amount"><span class="fig">3.11</span></span></td>
+                  <td role="cell" class="l3 row-actions">
+                    <a class="button button--quiet" href="#record">Edit<span class="vh"> transaction 7</span></a>
+                    <button class="button button--quiet button--delete" type="button">Remove<span class="vh"> transaction 7</span></button>
+                  </td>
+                </tr>
+                <tr role="row" id="tx-8">
+                  <td role="cell" class="l2 keep quiet">30 Jul 2026, 09:48</td>
+                  <td role="cell">buy</td>
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink row-toggle" href="#tx-8">matic-network<span class="vh">, show its actions</span></a></th>
+                  <td role="cell" class="num">4,000</td>
+                  <td role="cell" class="l2 num" data-label="at"><span class="amount"><span class="fig">0.2315</span></span></td>
+                  <td role="cell" class="l2 num" data-label="fee"><span class="amount"><span class="fig">0.93</span></span></td>
+                  <td role="cell" class="l3 row-actions">
+                    <a class="button button--quiet" href="#record">Edit<span class="vh"> transaction 8</span></a>
+                    <button class="button button--quiet button--delete" type="button">Remove<span class="vh"> transaction 8</span></button>
+                  </td>
+                </tr>
+                <tr role="row" id="tx-9">
+                  <td role="cell" class="l2 keep quiet">12 Nov 2026, 18:22</td>
+                  <td role="cell">buy</td>
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink row-toggle" href="#tx-9">bitcoin<span class="vh">, show its actions</span></a></th>
+                  <td role="cell" class="num">0.1</td>
+                  <td role="cell" class="l2 num" data-label="at"><span class="amount"><span class="fig">101,300.00</span></span></td>
+                  <td role="cell" class="l2 num" data-label="fee"><span class="amount"><span class="fig">10.13</span></span></td>
+                  <td role="cell" class="l3 row-actions">
+                    <a class="button button--quiet" href="#record">Edit<span class="vh"> transaction 9</span></a>
+                    <button class="button button--quiet button--delete" type="button">Remove<span class="vh"> transaction 9</span></button>
+                  </td>
+                </tr>
+                <tr role="row" id="tx-10" class="is-open">
+                  <td role="cell" class="l2 keep quiet">03 Dec 2026, 07:10</td>
+                  <td role="cell">sell</td>
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink row-toggle" href="#tx-10">bitcoin<span class="vh">, show its actions</span></a></th>
+                  <td role="cell" class="num">0.05</td>
+                  <td role="cell" class="l2 num" data-label="at"><span class="amount"><span class="fig">97,880.00</span></span></td>
+                  <td role="cell" class="l2 num" data-label="fee"><span class="amount"><span class="fig">4.89</span></span></td>
+                  <td role="cell" class="l3 row-actions">
+                    <a class="button button--quiet" href="#record">Edit<span class="vh"> transaction 10</span></a>
+                    <button class="button button--quiet button--delete" type="button">Remove<span class="vh"> transaction 10</span></button>
+                  </td>
+                </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section form-wrap" aria-labelledby="record-heading" id="record">
+        <h3 id="record-heading">Record a transaction</h3>
+        <form class="form form--three" action="#record">
+          <p class="problem" role="alert"><strong>Not recorded.</strong> This sale is more than the portfolio holds. Lower the quantity, or record the missing buy first, then record it again.</p>
+          <div class="field field--wide">
+            <label for="tx-when">When <span class="hint">in UTC</span></label>
+            <input id="tx-when" name="when" type="datetime-local" value="2026-12-21T09:30" required>
+          </div>
+          <div class="field">
+            <label for="tx-kind">Kind</label>
+            <select id="tx-kind" name="kind">
+              <option>buy</option>
+              <option selected>sell</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tx-coin">Coin</label>
+            <input id="tx-coin" name="coin" type="text" value="ethereum" list="known-coins" autocapitalize="none" spellcheck="false" required>
+            <datalist id="known-coins">
+              <option value="bitcoin"></option>
+              <option value="coinbase-wrapped-staked-eth"></option>
+              <option value="ethereum"></option>
+              <option value="matic-network"></option>
+              <option value="pepe"></option>
+              <option value="solana"></option>
+            </datalist>
+          </div>
+          <div class="field">
+            <label for="tx-quantity">Quantity</label>
+            <input id="tx-quantity" name="quantity" type="text" inputmode="decimal" value="5" required aria-invalid="true" aria-describedby="tx-quantity-error">
+            <p class="field__error" id="tx-quantity-error">Selling 5 ethereum on 21 Dec 2026 would oversell: the portfolio holds 2 then.</p>
+          </div>
+          <div class="field">
+            <label for="tx-price">Unit price <span class="hint">usd</span></label>
+            <input id="tx-price" name="unitPrice" type="text" inputmode="decimal" value="3410.00" required>
+          </div>
+          <div class="field">
+            <label for="tx-fee">Fee <span class="hint">usd, optional</span></label>
+            <input id="tx-fee" name="fee" type="text" inputmode="decimal" value="3.41">
+          </div>
+          <div class="form__submit actions">
+            <button class="button button--primary" type="button">Record transaction</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="section" aria-labelledby="valuation-heading">
+        <div class="section__head">
+          <h3 id="valuation-heading">Valuation</h3>
+          <button class="button" type="button">Refresh valuation</button>
+        </div>
+        <p class="note">At the provider's prices on 21 Dec 2026 at 09:42 UTC. Every figure is in usd.</p>
+        <div class="table-wrap">
+          <table class="ledger ledger--wide" role="table" aria-labelledby="valuation-heading">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Coin</th>
+                <th role="columnheader" scope="col" class="num">Quantity</th>
+                <th role="columnheader" scope="col" class="num">Market value</th>
+                <th role="columnheader" scope="col" class="num">Allocation</th>
+                <th role="columnheader" scope="col" class="num">Cost basis</th>
+                <th role="columnheader" scope="col" class="num">Unrealized</th>
+                <th role="columnheader" scope="col" class="num">Realized</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+                <tr role="row">
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink" href="coin.html">bitcoin</a></th>
+                  <td role="cell" class="l2 num" data-label="quantity">0.3</td>
+                  <td role="cell" class="num"><span class="amount"><span class="fig">28,743.73</span></span></td>
+                  <td role="cell" class="l2 grow num"><div class="allocation"><span class="bar" aria-hidden="true"><span style="inline-size: 64.87%"></span></span><span class="percent">64.87%</span></div></td>
+                  <td role="cell" class="l3 stack num" data-label="cost basis"><span class="amount"><span class="fig">26,586.56</span></span></td>
+                  <td role="cell" class="l3 stack num" data-label="unrealized"><span class="amount"><span class="fig">2,157.17</span></span></td>
+                  <td role="cell" class="l3 stack num" data-label="realized"><span class="amount"><span class="fig">777.50</span></span></td>
+                </tr>
+                <tr role="row">
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink" href="coin.html">coinbase-wrapped-staked-eth</a></th>
+                  <td role="cell" class="l2 num" data-label="quantity">1.5</td>
+                  <td role="cell" class="num"><span class="amount"><span class="fig">5,657.28</span></span></td>
+                  <td role="cell" class="l2 grow num"><div class="allocation"><span class="bar" aria-hidden="true"><span style="inline-size: 12.77%"></span></span><span class="percent">12.77%</span></div></td>
+                  <td role="cell" class="l3 stack num" data-label="cost basis"><span class="amount"><span class="fig">7,368.54</span></span></td>
+                  <td role="cell" class="l3 stack num" data-label="unrealized"><span class="amount amount--loss"><span class="fig">(1,711.26)</span></span></td>
+                  <td role="cell" class="l3 stack num" data-label="realized"><span class="amount"><span class="fig">0.00</span></span></td>
+                </tr>
+                <tr role="row">
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink" href="coin.html">ethereum</a></th>
+                  <td role="cell" class="l2 num" data-label="quantity">2</td>
+                  <td role="cell" class="num"><span class="amount"><span class="fig">6,824.18</span></span></td>
+                  <td role="cell" class="l2 grow num"><div class="allocation"><span class="bar" aria-hidden="true"><span style="inline-size: 15.4%"></span></span><span class="percent">15.40%</span></div></td>
+                  <td role="cell" class="l3 stack num" data-label="cost basis"><span class="amount"><span class="fig">5,085.28</span></span></td>
+                  <td role="cell" class="l3 stack num" data-label="unrealized"><span class="amount"><span class="fig">1,738.90</span></span></td>
+                  <td role="cell" class="l3 stack num" data-label="realized"><span class="amount"><span class="fig">560.00</span></span></td>
+                </tr>
+                <tr role="row">
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink" href="coin.html">matic-network</a></th>
+                  <td role="cell" class="l2 num" data-label="quantity">4,000</td>
+                  <td role="cell" class="num"><span class="absent">unpriced</span></td>
+                  <td role="cell" class="l2 grow num" data-label="allocation"><span class="absent">unpriced</span></td>
+                  <td role="cell" class="l3 stack num" data-label="cost basis"><span class="amount"><span class="fig">926.93</span></span></td>
+                  <td role="cell" class="l3 stack num" data-label="unrealized"><span class="absent">unpriced</span></td>
+                  <td role="cell" class="l3 stack num" data-label="realized"><span class="amount"><span class="fig">0.00</span></span></td>
+                </tr>
+                <tr role="row">
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink" href="coin.html">pepe</a></th>
+                  <td role="cell" class="l2 num" data-label="quantity">250,000,000</td>
+                  <td role="cell" class="num"><span class="amount"><span class="fig">3,085.00</span></span></td>
+                  <td role="cell" class="l2 grow num"><div class="allocation"><span class="bar" aria-hidden="true"><span style="inline-size: 6.96%"></span></span><span class="percent">6.96%</span></div></td>
+                  <td role="cell" class="l3 stack num" data-label="cost basis"><span class="amount"><span class="fig">4,359.36</span></span></td>
+                  <td role="cell" class="l3 stack num" data-label="unrealized"><span class="amount amount--loss"><span class="fig">(1,274.36)</span></span></td>
+                  <td role="cell" class="l3 stack num" data-label="realized"><span class="amount"><span class="fig">0.00</span></span></td>
+                </tr>
+                <tr role="row">
+                  <th role="rowheader" scope="row" class="grow lead"><a class="rowlink" href="coin.html">solana</a></th>
+                  <td role="cell" class="l2 num" data-label="quantity">0</td>
+                  <td role="cell" class="num"><span class="amount"><span class="fig">0.00</span></span></td>
+                  <td role="cell" class="l2 grow num"><div class="allocation"><span class="bar" aria-hidden="true"><span style="inline-size: 0%"></span></span><span class="percent">0%</span></div></td>
+                  <td role="cell" class="l3 stack num" data-label="cost basis"><span class="amount"><span class="fig">0.00</span></span></td>
+                  <td role="cell" class="l3 stack num" data-label="unrealized"><span class="amount"><span class="fig">0.00</span></span></td>
+                  <td role="cell" class="l3 stack num" data-label="realized"><span class="amount"><span class="fig">335.10</span></span></td>
+                </tr>
+            </tbody>
+            <tfoot role="rowgroup">
+              <tr role="row">
+                <th role="rowheader" scope="row" class="grow">Total of the priced coins</th>
+                <td role="cell" class="wide-only"></td>
+                <td role="cell" class="num"><span class="amount"><span class="fig">44,310.19</span></span></td>
+                <td role="cell" class="wide-only"></td>
+                <td role="cell" class="l3 stack num" data-label="cost basis"><span class="amount"><span class="fig">43,399.74</span></span></td>
+                <td role="cell" class="l3 stack num" data-label="unrealized"><span class="amount"><span class="fig">910.45</span></span></td>
+                <td role="cell" class="l3 stack num" data-label="realized"><span class="amount"><span class="fig">1,672.60</span></span></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <p class="note">matic-network has no price from the provider, so it is left out of the totals and of every allocation.</p>
+      </section>
+    </article>
+  </main>
+</div>
+</body>
+</html>
