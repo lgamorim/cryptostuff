@@ -40,6 +40,19 @@
   covers only `.claude/rules/`, so `-Check` audits nothing about this file and
   its silence is not evidence the copy is current; diff it against the
   template by hand, ignoring those two deliberate differences.
+- Every milestone runs the `code-review` skill on its branch's diff against
+  `master` after the implementation is complete and before the handoff to the
+  `code-reviewer` subagent. It runs on Fable at `high` effort: the implementer
+  spawns a `general-purpose` subagent with that model and effort, whose only
+  job is to invoke the skill with `high master...feature/x` and return its
+  findings, changing nothing. The skill runs on the model of whoever invokes
+  it, so an implementer on Opus that calls it directly reviews on Opus; and
+  without a level it reuses the last one typed. The implementer then fixes the
+  real findings under the usual rules (a behaviour fix gets its failing test
+  first) and commits them, so `code-reviewer` reads the finished branch. The
+  skill never replaces that agent's full review. The handoff summary says that
+  it ran and lists any finding left unfixed as a deliberate deviation, with
+  the reason.
 - `.editorconfig` at the repo root encodes `core/coding-standards.md`'s naming
   and style rules so `dotnet format` and the build enforce them, not just prose.
   `EnforceCodeStyleInBuild` in `Directory.Build.props` makes style violations
