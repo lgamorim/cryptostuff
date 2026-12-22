@@ -10,8 +10,9 @@ market data provider — and every project they planned exists and is built
 out. Their sections are kept as the historical plan of record — see git
 history (`git log --oneline`) for the commit that closed each milestone.
 Phases 9–12, fourteen milestones that add a web UI over the REST API, have
-begun: Milestone 9.0, the design sign-off, is done, and no web code exists
-yet.
+begun: Milestones 9.0, the design sign-off, and 9.1, the web host's skeleton,
+are done. `CryptoStuff.Web` serves the page shell around an empty Today
+screen, and does not call the API yet.
 
 Between Phases 7 and 8 a polish pass hardened what existed, as single changes
 that are not milestones of this plan: an API key on every REST route but
@@ -1373,9 +1374,11 @@ with plain `dotnet sln add`, the web project from `dotnet new web` with
 `AddRazorPages()`. It reads `PathBase`, as the API does. The page shell: the
 navigation rail, which becomes a bottom bar on a phone, the design direction
 as CSS custom properties, Recursive served from `wwwroot`, and a Today page
-holding only an empty state until Milestone 11.5. The integration-test
-project is licensed from the start by the real browser its first test
-drives.
+holding only an empty state until Milestone 11.5. The navigation holds
+Today's entry alone, so that nothing in it leads nowhere: Market, Watchlists,
+Portfolios, and Alerts each gain theirs with the milestone that builds the
+screen. The integration-test project is licensed from the start by the real
+browser its first test drives.
 
 `CryptoStuff.Web.IntegrationTests` starts with the Playwright layout check
 and its page-coverage guard, the web host on a real local port. Its red step

@@ -16,6 +16,25 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore
       - run: dotnet build --configuration Release --no-restore
+      # CryptoStuff.Web.IntegrationTests opens the web UI in a real Chromium.
+      # Playwright drives only the build it was released with, so the cache is
+      # keyed by its version, and the install downloads nothing on a hit.
+      - name: Read the Playwright version
+        id: playwright
+        shell: bash
+        run: |
+          version=$(sed -n 's/.*"Microsoft\.Playwright" Version="\([^"]*\)".*/\1/p' Directory.Packages.props)
+          [[ -n "$version" ]] || { echo "No Microsoft.Playwright version in Directory.Packages.props" >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/AppData/Local/ms-playwright
+          key: chromium-${{ runner.os }}-playwright-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium
+        shell: pwsh
+        run: test/CryptoStuff.Web.IntegrationTests/bin/Release/net10.0/playwright.ps1 install --only-shell chromium
       - run: dotnet test --configuration Release --no-build
       - run: dotnet format --verify-no-changes
 

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@ViewData["Title"], cryptostuff</title>
+  <link rel="stylesheet" href="~/css/ledger.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+  <div class="shell">
+    <div class="rail">
+      <a class="wordmark" asp-page="/Index">cryptostuff</a>
+      <nav class="nav" aria-label="Screens">
+        <ul>
+          <li><a asp-page="/Index" nav-screen="Today">Today</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <main id="main" class="page">
+      @RenderBody()
+    </main>
+  </div>
+</body>
+</html>

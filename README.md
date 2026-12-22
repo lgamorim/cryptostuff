@@ -11,7 +11,9 @@ contract, one for CoinGecko and one for CoinMarketCap, of which the
 hosts above it — a console app and a minimal REST API. See
 [`ROADMAP.md`](ROADMAP.md) for the full plan of record. Both hosts also manage
 watchlists, a portfolio ledger, and price alerts, stored in a SQLite database
-they share, and the API evaluates the price alerts in the background.
+they share, and the API evaluates the price alerts in the background. A third
+host, a [web UI](#web-ui) that will show it all in a browser through the REST
+API, has begun: so far it is a page shell around an empty screen.
 
 ## Why this exists
 
@@ -37,7 +39,7 @@ The AI workflow is the experiment.
 
 ## Projects
 
-Seven projects under `src/`, each with its tests under `test/`:
+Eight projects under `src/`, each with its tests under `test/`:
 
 | Project | Role | Tests |
 |---|---|---|
@@ -48,11 +50,13 @@ Seven projects under `src/`, each with its tests under `test/`:
 | `CryptoStuff.Composition` | Wiring: service registration, the HTTP retry pipeline, the database location, and the JSON shape both hosts write | `CryptoStuff.Composition.UnitTests` |
 | `CryptoStuff.Cli` | Console host | `CryptoStuff.Cli.UnitTests` |
 | `CryptoStuff.Api` | Minimal REST host, which also evaluates the price alerts in the background | `CryptoStuff.Api.UnitTests`, `CryptoStuff.Api.IntegrationTests` |
+| `CryptoStuff.Web` | Razor Pages web UI, a client of the REST API rather than a host over Core; see [Web UI](#web-ui) | `CryptoStuff.Web.UnitTests`, `CryptoStuff.Web.IntegrationTests` |
 
-An arrow reads "references":
+A solid arrow reads "references", the dotted one "calls over HTTP":
 
 ```mermaid
 graph TD
+    Web[CryptoStuff.Web] -. HTTP .-> Api
     Cli[CryptoStuff.Cli] --> Composition[CryptoStuff.Composition]
     Api[CryptoStuff.Api] --> Composition
     Composition --> CoinGecko[CryptoStuff.CoinGecko]
@@ -73,6 +77,11 @@ selects (see [Registration](#registration)), so the hosts never know which
 one they call.
 `CryptoStuff.Core` references no other project, so it never sees either
 provider's wire format or EF Core.
+
+`CryptoStuff.Web` references no other project, and none references it. It is
+to reach the application only over HTTP, as any other client of the REST API
+does, so it needs neither a market data provider key nor the database. The
+screens that make those calls are still to come, so today it calls nothing.
 
 ### Inside Core
 
@@ -105,6 +114,7 @@ and those parsers read.
 | `CryptoStuff.Composition` | `AddCryptoStuff`, `AddAlertEvaluationSchedule`, `MigrateCryptoStuffDatabaseAsync`, `IsCryptoStuffDatabaseReadyAsync`, `RateLimitRetryHandler`, `DatabaseConnectionString`, `CryptoStuffJson` | [Registration](#registration), [Rate limiting](#rate-limiting), [Upstream metrics](#upstream-metrics), [Data storage](#data-storage) |
 | `CryptoStuff.Cli` | `CliRunner`, a `*Commands` class for each stored feature | [Command-line interface](#command-line-interface) |
 | `CryptoStuff.Api` | `CryptoStuffEndpoints`, a `*Endpoints` class for each stored feature, `AlertEvaluationBackgroundService`, `StartupDatabaseMigration`, `DatabaseReadinessHealthCheck`, `ApiKeyAuthentication` and its `ApiKeyAuthenticationHandler`, `ApiKeyOpenApiDocumentTransformer` | [REST API](#rest-api), [API key](#api-key), [Background evaluation](#background-evaluation), [Health, OpenAPI, and Scalar](#health-openapi-and-scalar) |
+| `CryptoStuff.Web` | `Pages/Shared/_Layout.cshtml` (the shell around every page), `NavScreenTagHelper` (marks the current screen), `wwwroot/css/ledger.css` (the design in [`docs/design/`](docs/design/) as CSS) | [Web UI](#web-ui) |
 
 `CryptoStuff.CoinGecko`'s mappers, from its wire format to Core's views and
 from its failures to a `ServiceErrorCode`, and `CoinGeckoEndpoint`, which
@@ -131,6 +141,8 @@ only to `CryptoStuff.CoinMarketCap.UnitTests`.
   environment variable. The CLI does not use it.
 - For the [container image](#container-image) only, Docker running Linux
   containers; it needs no local .NET SDK.
+- For the tests only, a Chromium of Playwright's own, installed once (see
+  [The layout check's browser](#the-layout-checks-browser)).
 
 ## Configuration
 
@@ -1628,6 +1640,37 @@ they answer a wrong one too.
 - `GET /scalar/v1` — an interactive Scalar UI over the OpenAPI document,
   mapped in the Development environment only.
 
+## Web UI
+
+`CryptoStuff.Web` is a web UI built with Razor Pages. Run it with:
+
+```bash
+dotnet run --project src/CryptoStuff.Web
+```
+
+It listens on `http://localhost:5300`. So far it has one screen, Today, which
+is empty, and it reads no key and calls neither the REST API nor a market
+data provider. [`ROADMAP.md`](ROADMAP.md) lists the screens to come.
+
+- **Do not expose it beyond the local machine.** It has no sign-in, and it
+  will hold the REST API's key so that the browser never sees it: whoever
+  could reach it would reach all your data. The launch profile listens on
+  `localhost` only. Do not set `ASPNETCORE_URLS`, or `--urls`, to an address
+  other machines can reach.
+- **It answers only to this machine's names.** A request for a host other than
+  `localhost`, `127.0.0.1`, or `[::1]` gets a `400`, so a site you visit
+  cannot point its own name at this machine and read your data through your
+  browser. `AllowedHosts` (in `appsettings.json`, or the `AllowedHosts`
+  environment variable) holds the names, separated by semicolons.
+- **On any screen size.** Below 40 rem (640 px) wide, the navigation is a bar
+  at the bottom edge; from there up it is a rail beside the page. Every page
+  works without JavaScript, and everything it loads, its font included, comes
+  from the app itself.
+- **Behind a reverse proxy.** It reads `PathBase` as the REST API does (see
+  [Configuration](#configuration)): with `/ui`, its pages and files answer
+  beneath `/ui`, and every link in them carries it. If the proxy forwards the
+  name it was asked for, add that name to `AllowedHosts`.
+
 ## Container image
 
 The [`Dockerfile`](Dockerfile) at the repository root builds an image of the
@@ -1729,6 +1772,9 @@ dotnet test
 dotnet format
 ```
 
+`dotnet test` needs [the layout check's browser](#the-layout-checks-browser)
+installed once first.
+
 CI (`.github/workflows/ci.yml`) runs the same three commands — build and test
 in the `Release` configuration, plus a format-verification check — on both
 `ubuntu-latest` and `windows-latest`, on every push. A second job, on
@@ -1742,6 +1788,34 @@ API for real with only its CoinGecko client faked, each test's host on a
 migrated temporary database file of its own.
 `CryptoStuff.Persistence.IntegrationTests` works only on throwaway SQLite
 databases: temporary files, mostly, and a few in-memory ones.
+
+### The layout check's browser
+
+`CryptoStuff.Web.IntegrationTests` serves the web UI on a free local port and
+opens every page of it in a real Chromium, driven by Playwright. It fails if
+a page scrolls sideways at 375, 768, or 1280 px wide, or if a control is
+smaller than 44 × 44 px at 375 px; links inside running text are exempt. A
+page left out of the check fails it too.
+
+Install that Chromium once, after a build, from the repository root. With
+PowerShell 7, on any system:
+
+```bash
+pwsh test/CryptoStuff.Web.IntegrationTests/bin/Debug/net10.0/playwright.ps1 install --only-shell chromium
+```
+
+On Windows without PowerShell 7, use Windows PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File test/CryptoStuff.Web.IntegrationTests/bin/Debug/net10.0/playwright.ps1 install --only-shell chromium
+```
+
+It downloads about 140 MB into a per-user folder, not the repository, and
+leaves any browser you use alone. Run it again whenever
+`Microsoft.Playwright`'s version in `Directory.Packages.props` changes: each
+version drives only the Chromium released with it. On a Linux machine
+missing the libraries Chromium needs, add `--with-deps`. CI installs it on
+both operating systems and caches it by that version.
 
 ### Database migrations
 
