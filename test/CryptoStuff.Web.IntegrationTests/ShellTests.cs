@@ -1,3 +1,4 @@
+using CryptoStuff.Web.ApiClient;
 using CryptoStuff.Web.IntegrationTests.TestSupport;
 using Microsoft.Playwright;
 
@@ -70,6 +71,56 @@ public class ShellTests(WebHostFixture host)
         (rail.X, rail.Y, rail.Width, rail.Height).Should().Be((0, 0, railWidth, WebHostFixture.ViewportHeight));
         (navigation.X + navigation.Width).Should().BeLessThanOrEqualTo(railWidth);
         main.X.Should().Be(railWidth);
+    }
+
+    [Theory]
+    [InlineData(ApiReadiness.Ready, "API ready")]
+    [InlineData(ApiReadiness.DatabaseNotReady, "Database not ready")]
+    [InlineData(ApiReadiness.Unreachable, "API unreachable")]
+    public async Task Should_SayTheApisStateBesideTheName_When_OpenedOnAPhone(ApiReadiness readiness, string words)
+    {
+        var page = await host.OpenAsync("/", Widths.Phone, readiness);
+        var status = page.GetByRole(AriaRole.Status);
+
+        var shown = await status.InnerTextAsync();
+        var line = await MeasureAsync(status);
+        var name = await MeasureAsync(page.Locator(".wordmark"));
+
+        shown.Trim().Should().Be(words);
+        line.X.Should().BeGreaterThanOrEqualTo(name.X + name.Width);
+        line.Height.Should().BeLessThan(name.Height, "the words stay on one line");
+        (line.X + line.Width).Should().Be(Widths.Phone - 16, "the line ends where the page's text does");
+    }
+
+    [Theory]
+    [InlineData(Widths.Tablet, ApiReadiness.Ready, "The API is reachable and its database is ready")]
+    [InlineData(Widths.Tablet, ApiReadiness.DatabaseNotReady, "The API is reachable, but its database is not ready")]
+    [InlineData(Widths.Desktop, ApiReadiness.Ready, "The API is reachable and its database is ready")]
+    [InlineData(Widths.Desktop, ApiReadiness.Unreachable, "The API cannot be reached")]
+    public async Task Should_SayTheApisStateAtTheFootOfTheRail_When_TheViewportIsWide(int width, ApiReadiness readiness, string words)
+    {
+        var page = await host.OpenAsync("/", width, readiness);
+        var status = page.GetByRole(AriaRole.Status);
+
+        var shown = await status.InnerTextAsync();
+        var line = await MeasureAsync(status);
+
+        shown.Trim().Should().Be(words);
+        (line.Y + line.Height).Should().Be(WebHostFixture.ViewportHeight - 20);
+    }
+
+    [Fact]
+    public async Task Should_DrawADifferentMark_When_TheApisStateDiffers()
+    {
+        var marks = new List<string>();
+        foreach (var readiness in Enum.GetValues<ApiReadiness>())
+        {
+            var page = await host.OpenAsync("/", Widths.Desktop, readiness);
+            var fill = await ReadStyleAsync(page.Locator(".status__mark"), "backgroundImage", "backgroundColor");
+            marks.Add(string.Join(" ", fill));
+        }
+
+        marks.Should().OnlyHaveUniqueItems();
     }
 
     [Fact]

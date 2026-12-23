@@ -1,0 +1,16 @@
+@using CryptoStuff.Web.ApiClient
+@model ApiReadiness
+@{
+    var (state, shortWords, longWords) = Model switch
+    {
+        ApiReadiness.Ready => ("ready", "API ready", "The API is reachable and its database is ready"),
+        ApiReadiness.DatabaseNotReady =>
+            ("database-not-ready", "Database not ready", "The API is reachable, but its database is not ready"),
+        _ => ("unreachable", "API unreachable", "The API cannot be reached"),
+    };
+}
+<p class="status status--@state" role="status">
+  <span class="status__mark" aria-hidden="true"></span>
+  <span class="status__short">@shortWords</span>
+  <span class="status__long">@longWords</span>
+</p>

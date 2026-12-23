@@ -140,6 +140,36 @@ a:hover {
   text-decoration: none;
 }
 
+/* The API's state: in short words beside the name on a phone, in full at the
+   foot of the rail. The mark repeats it by how full it is, never by colour. */
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--size-small);
+  color: var(--pencil);
+}
+
+.status__mark {
+  flex: none;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+}
+
+.status--ready .status__mark {
+  background: var(--ink);
+}
+
+.status--database-not-ready .status__mark {
+  background: linear-gradient(to top, var(--ink) 50%, transparent 50%);
+}
+
+.status__long {
+  display: none;
+}
+
 .nav {
   position: fixed;
   inset: auto 0 0 0;
@@ -211,6 +241,24 @@ a:hover {
 
   .wordmark {
     padding-inline: 1.25rem;
+  }
+
+  .status {
+    margin-block-start: auto;
+    align-items: flex-start;
+    padding-inline: 1.25rem;
+  }
+
+  .status__mark {
+    margin-block-start: 0.4em;
+  }
+
+  .status__short {
+    display: none;
+  }
+
+  .status__long {
+    display: inline;
   }
 
   .nav {

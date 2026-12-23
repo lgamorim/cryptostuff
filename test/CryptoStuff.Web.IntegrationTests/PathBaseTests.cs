@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Mvc.Testing;
+using CryptoStuff.Web.IntegrationTests.TestSupport;
 
 namespace CryptoStuff.Web.IntegrationTests;
 
@@ -11,7 +11,7 @@ public class PathBaseTests
     public async Task Should_KeepEveryLinkBeneathThePathBaseAndWorking_When_ServedUnderTheConfiguredOne()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new CryptoStuffWebFactory();
         await using var mounted = factory.WithWebHostBuilder(builder => builder.UseSetting("PathBase", "/ui"));
         using var client = mounted.CreateClient();
 
@@ -34,7 +34,7 @@ public class PathBaseTests
     public async Task Should_ReturnNotFound_When_PathIsPrefixedButNoPathBaseIsConfigured()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new CryptoStuffWebFactory();
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/ui", cancellationToken);
@@ -45,7 +45,7 @@ public class PathBaseTests
     [Fact]
     public void Should_FailToStart_When_ConfiguredPathBaseDoesNotStartWithASlash()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new CryptoStuffWebFactory();
         using var mounted = factory.WithWebHostBuilder(builder => builder.UseSetting("PathBase", "ui"));
 
         var act = () => mounted.CreateClient();

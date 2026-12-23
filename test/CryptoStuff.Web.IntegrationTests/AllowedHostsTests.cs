@@ -1,5 +1,5 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
+using CryptoStuff.Web.IntegrationTests.TestSupport;
 
 namespace CryptoStuff.Web.IntegrationTests;
 
@@ -18,7 +18,7 @@ public class AllowedHostsTests
     public async Task Should_AnswerOnlyToTheLocalMachinesNames_When_NoOtherIsConfigured(string host, HttpStatusCode expected)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new CryptoStuffWebFactory();
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/");
         request.Headers.Host = host;

@@ -17,6 +17,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Both hosts declare a global Program class, so the API's is reached through `extern alias Api`. -->
+    <ProjectReference Include="..\..\src\CryptoStuff.Api\CryptoStuff.Api.csproj" Aliases="Api" />
     <ProjectReference Include="..\..\src\CryptoStuff.Web\CryptoStuff.Web.csproj" />
   </ItemGroup>
 

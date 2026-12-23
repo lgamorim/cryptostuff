@@ -1,6 +1,9 @@
+using CryptoStuff.Web.ApiClient;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorPages();
+builder.Services.AddCryptoStuffApiClient(builder.Configuration);
 
 var app = builder.Build();
 

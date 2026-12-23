@@ -10,9 +10,10 @@ market data provider — and every project they planned exists and is built
 out. Their sections are kept as the historical plan of record — see git
 history (`git log --oneline`) for the commit that closed each milestone.
 Phases 9–12, fourteen milestones that add a web UI over the REST API, have
-begun: Milestones 9.0, the design sign-off, and 9.1, the web host's skeleton,
-are done. `CryptoStuff.Web` serves the page shell around an empty Today
-screen, and does not call the API yet.
+begun: Milestones 9.0, the design sign-off, 9.1, the web host's skeleton, and
+9.2, the API client, are done. `CryptoStuff.Web` serves the page shell around
+an empty Today screen, with a status line that says whether the API is ready;
+its client covers every route the screens to come will call.
 
 Between Phases 7 and 8 a polish pass hardened what existed, as single changes
 that are not milestones of this plan: an API key on every REST route but

@@ -13,7 +13,8 @@ hosts above it — a console app and a minimal REST API. See
 watchlists, a portfolio ledger, and price alerts, stored in a SQLite database
 they share, and the API evaluates the price alerts in the background. A third
 host, a [web UI](#web-ui) that will show it all in a browser through the REST
-API, has begun: so far it is a page shell around an empty screen.
+API, has begun: so far it is a page shell around an empty screen, with a line
+that says whether the API is ready.
 
 ## Why this exists
 
@@ -78,10 +79,12 @@ one they call.
 `CryptoStuff.Core` references no other project, so it never sees either
 provider's wire format or EF Core.
 
-`CryptoStuff.Web` references no other project, and none references it. It is
-to reach the application only over HTTP, as any other client of the REST API
-does, so it needs neither a market data provider key nor the database. The
-screens that make those calls are still to come, so today it calls nothing.
+`CryptoStuff.Web` references no other project, and no other project under
+`src/` references it. It reaches the application only over HTTP, as any other
+client of the REST API does, so it needs neither a market data provider key
+nor the database. It declares its own types for the API's JSON, and
+`CryptoStuff.Web.IntegrationTests`, which references both hosts, checks them
+against the API's real answers.
 
 ### Inside Core
 
@@ -114,7 +117,7 @@ and those parsers read.
 | `CryptoStuff.Composition` | `AddCryptoStuff`, `AddAlertEvaluationSchedule`, `MigrateCryptoStuffDatabaseAsync`, `IsCryptoStuffDatabaseReadyAsync`, `RateLimitRetryHandler`, `DatabaseConnectionString`, `CryptoStuffJson` | [Registration](#registration), [Rate limiting](#rate-limiting), [Upstream metrics](#upstream-metrics), [Data storage](#data-storage) |
 | `CryptoStuff.Cli` | `CliRunner`, a `*Commands` class for each stored feature | [Command-line interface](#command-line-interface) |
 | `CryptoStuff.Api` | `CryptoStuffEndpoints`, a `*Endpoints` class for each stored feature, `AlertEvaluationBackgroundService`, `StartupDatabaseMigration`, `DatabaseReadinessHealthCheck`, `ApiKeyAuthentication` and its `ApiKeyAuthenticationHandler`, `ApiKeyOpenApiDocumentTransformer` | [REST API](#rest-api), [API key](#api-key), [Background evaluation](#background-evaluation), [Health, OpenAPI, and Scalar](#health-openapi-and-scalar) |
-| `CryptoStuff.Web` | `Pages/Shared/_Layout.cshtml` (the shell around every page), `NavScreenTagHelper` (marks the current screen), `wwwroot/css/ledger.css` (the design in [`docs/design/`](docs/design/) as CSS) | [Web UI](#web-ui) |
+| `CryptoStuff.Web` | `AddCryptoStuffApiClient`, a `*Client` class for each group of the API's routes, `ApiConnection` (sends a request and reads its answer), `ApiFailure` and `ApiErrorCode` (what a page can be told went wrong), `ApiReadinessProbe` and `ApiStatusViewComponent` (the status line), `Pages/Shared/_Layout.cshtml` (the shell around every page), `NavScreenTagHelper` (marks the current screen), `wwwroot/css/ledger.css` (the design in [`docs/design/`](docs/design/) as CSS) | [Web UI](#web-ui) |
 
 `CryptoStuff.CoinGecko`'s mappers, from its wire format to Core's views and
 from its failures to a `ServiceErrorCode`, and `CoinGeckoEndpoint`, which
@@ -139,6 +142,8 @@ only to `CryptoStuff.CoinMarketCap.UnitTests`.
   send (see [API key](#api-key)). Locally, set it as a user secret under
   `Api:Key` from `src/CryptoStuff.Api`; in deployment, set the `Api__Key`
   environment variable. The CLI does not use it.
+- For the [web UI](#web-ui) only, the REST API running, and its address and
+  that same key, set for `src/CryptoStuff.Web`.
 - For the [container image](#container-image) only, Docker running Linux
   containers; it needs no local .NET SDK.
 - For the tests only, a Chromium of Playwright's own, installed once (see
@@ -1642,18 +1647,58 @@ they answer a wrong one too.
 
 ## Web UI
 
-`CryptoStuff.Web` is a web UI built with Razor Pages. Run it with:
+`CryptoStuff.Web` is a web UI built with Razor Pages, over the REST API: it
+opens no database and calls no market data provider, so the API must run
+beside it. It reads two settings:
+
+- `CryptoStuffApi:BaseAddress` — where the API listens. When the API runs
+  under a `PathBase`, include that path, with or without a slash at its end.
+- `CryptoStuffApi:ApiKey` — the key the API reads from `Api:Key` (see
+  [API key](#api-key)).
+
+Set both once, as user secrets, from `src/CryptoStuff.Web`:
 
 ```bash
+dotnet user-secrets set CryptoStuffApi:BaseAddress http://localhost:5200
+dotnet user-secrets set CryptoStuffApi:ApiKey <your-api-key>
+```
+
+In deployment, set the `CryptoStuffApi__BaseAddress` and
+`CryptoStuffApi__ApiKey` environment variables. The web UI does not start
+without either, and says which is missing:
+
+```text
+REST API base address is missing. Set it locally by running 'dotnet user-secrets set CryptoStuffApi:BaseAddress <address>' from the src/CryptoStuff.Web project directory, or set the CryptoStuffApi__BaseAddress environment variable in deployment. It is where CryptoStuff.Api listens, such as http://localhost:5200.
+```
+
+```text
+REST API key is missing. Set it locally by running 'dotnet user-secrets set CryptoStuffApi:ApiKey <your-api-key>' from the src/CryptoStuff.Web project directory, or set the CryptoStuffApi__ApiKey environment variable in deployment. It is the key CryptoStuff.Api reads from Api:Key.
+```
+
+Nor does it start with an address that is not an absolute `http` or `https`
+one, or a key an HTTP header cannot carry. Then run the two side by side, each
+in a terminal of its own, from the repository root:
+
+```bash
+dotnet run --project src/CryptoStuff.Api
 dotnet run --project src/CryptoStuff.Web
 ```
 
-It listens on `http://localhost:5300`. So far it has one screen, Today, which
-is empty, and it reads no key and calls neither the REST API nor a market
-data provider. [`ROADMAP.md`](ROADMAP.md) lists the screens to come.
+The web UI listens on `http://localhost:5300`. So far it has one screen,
+Today, which is empty. [`ROADMAP.md`](ROADMAP.md) lists the screens to come.
+
+- **The status line.** Every page says whether the API is ready, as
+  `GET /health/ready` answers while the page is made: the API is ready, it is
+  reachable but its database is not ready, or it cannot be reached. An API
+  that takes longer than two seconds to answer is reported as unreachable, so
+  it holds a page up for no longer than that, and never fails one. The route
+  needs no key, so the line can say the API is ready while the key is wrong.
+- **It follows no redirect.** Doing so would send the key to wherever the
+  redirect points, so give the API's own address, not one that redirects to
+  it.
 
 - **Do not expose it beyond the local machine.** It has no sign-in, and it
-  will hold the REST API's key so that the browser never sees it: whoever
+  holds the REST API's key so that the browser never sees it: whoever
   could reach it would reach all your data. The launch profile listens on
   `localhost` only. Do not set `ASPNETCORE_URLS`, or `--urls`, to an address
   other machines can reach.
@@ -1786,16 +1831,20 @@ supply placeholder keys of their own, for CoinGecko and for the API), and
 never touch the real database. `CryptoStuff.Api.IntegrationTests` hosts the
 API for real with only its CoinGecko client faked, each test's host on a
 migrated temporary database file of its own.
+`CryptoStuff.Web.IntegrationTests` hosts it the same way, behind the web UI's
+client, to check that the client reads each route's real answer.
 `CryptoStuff.Persistence.IntegrationTests` works only on throwaway SQLite
 databases: temporary files, mostly, and a few in-memory ones.
 
 ### The layout check's browser
 
-`CryptoStuff.Web.IntegrationTests` serves the web UI on a free local port and
-opens every page of it in a real Chromium, driven by Playwright. It fails if
-a page scrolls sideways at 375, 768, or 1280 px wide, or if a control is
-smaller than 44 × 44 px at 375 px; links inside running text are exempt. A
-page left out of the check fails it too.
+`CryptoStuff.Web.IntegrationTests` serves the web UI on a free local port, with
+the REST API faked behind its client, and opens every page of it in a real
+Chromium, driven by Playwright. It fails if a page scrolls sideways at 375,
+768, or 1280 px wide, or if a control is smaller than 44 × 44 px at 375 px;
+links inside running text are exempt. Each page is checked with the API
+ready, with its database not ready, and with the API unreachable. A page left
+out of the check fails it too.
 
 Install that Chromium once, after a build, from the repository root. With
 PowerShell 7, on any system:
