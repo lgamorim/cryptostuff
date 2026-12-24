@@ -117,7 +117,7 @@ and those parsers read.
 | `CryptoStuff.Composition` | `AddCryptoStuff`, `AddAlertEvaluationSchedule`, `MigrateCryptoStuffDatabaseAsync`, `IsCryptoStuffDatabaseReadyAsync`, `RateLimitRetryHandler`, `DatabaseConnectionString`, `CryptoStuffJson` | [Registration](#registration), [Rate limiting](#rate-limiting), [Upstream metrics](#upstream-metrics), [Data storage](#data-storage) |
 | `CryptoStuff.Cli` | `CliRunner`, a `*Commands` class for each stored feature | [Command-line interface](#command-line-interface) |
 | `CryptoStuff.Api` | `CryptoStuffEndpoints`, a `*Endpoints` class for each stored feature, `AlertEvaluationBackgroundService`, `StartupDatabaseMigration`, `DatabaseReadinessHealthCheck`, `ApiKeyAuthentication` and its `ApiKeyAuthenticationHandler`, `ApiKeyOpenApiDocumentTransformer` | [REST API](#rest-api), [API key](#api-key), [Background evaluation](#background-evaluation), [Health, OpenAPI, and Scalar](#health-openapi-and-scalar) |
-| `CryptoStuff.Web` | `AddCryptoStuffApiClient`, a `*Client` class for each group of the API's routes, `ApiConnection` (sends a request and reads its answer), `ApiFailure` and `ApiErrorCode` (what a page can be told went wrong), `ApiReadinessProbe` and `ApiStatusViewComponent` (the status line), `Pages/Shared/_Layout.cshtml` (the shell around every page), `NavScreenTagHelper` (marks the current screen), `wwwroot/css/ledger.css` (the design in [`docs/design/`](docs/design/) as CSS) | [Web UI](#web-ui) |
+| `CryptoStuff.Web` | `AddCryptoStuffApiClient`, a `*Client` class for each group of the API's routes, `ApiConnection` (sends a request and reads its answer), `ApiFailure` and `ApiErrorCode` (what a page can be told went wrong), `ApiReadinessProbe` and `ApiStatusViewComponent` (the status line), `Pages/Shared/_Layout.cshtml` (the shell around every page), `NavScreenTagHelper` (marks the current screen), `AmountTagHelper`, `QuantityTagHelper` and `UtcTimeTagHelper` (write figures and times), `FailureSentences` (what a failure tells the user), the `_Problem` and `_EmptyState` partials, `wwwroot/css/ledger.css` (the design in [`docs/design/`](docs/design/) as CSS) | [Web UI](#web-ui) |
 
 `CryptoStuff.CoinGecko`'s mappers, from its wire format to Core's views and
 from its failures to a `ServiceErrorCode`, and `CoinGeckoEndpoint`, which
@@ -1711,6 +1711,20 @@ Today, which is empty. [`ROADMAP.md`](ROADMAP.md) lists the screens to come.
   at the bottom edge; from there up it is a rail beside the page. Every page
   works without JavaScript, and everything it loads, its font included, comes
   from the app itself.
+- **How it writes figures.** The same on every screen, whatever the server's
+  culture. An amount of money is grouped in thousands and written to two
+  decimals, `95,812.44 usd`; below one, to four significant digits,
+  `0.00001742 usd`, with no zero past the second decimal. Halves round away
+  from zero. The currency follows the figure in lower case, or stands in the
+  column's heading. A loss is red and in parentheses, `(1,005.69)`. A quantity
+  shows every decimal it has and no trailing zero. A figure there is none of
+  is said in words, such as `unpriced` or `not reported`.
+- **How it writes times.** In UTC, to the minute, `3 Dec 2026, 07:10 UTC`; the
+  `UTC` is left out where a column's heading says it.
+- **When a request fails.** The page says what happened and what to do next. It
+  uses the REST API's own words where only the API knows the reason, such as a
+  name already taken, and after a failed change it says whether the change may
+  have been saved.
 - **Behind a reverse proxy.** It reads `PathBase` as the REST API does (see
   [Configuration](#configuration)): with `/ui`, its pages and files answer
   beneath `/ui`, and every link in them carries it. If the proxy forwards the

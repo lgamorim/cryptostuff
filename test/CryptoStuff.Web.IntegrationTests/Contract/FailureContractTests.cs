@@ -18,7 +18,8 @@ public class FailureContractTests(ApiContract contract) : IClassFixture<ApiContr
             new CreateAlertRequest { CoinId = "bitcoin", VsCurrency = "usd", Direction = null, Threshold = 1m },
             TestContext.Current.CancellationToken);
 
-        result.Failure.Should().BeEquivalentTo(ApiFailure.Refused("direction", "direction must be 'above' or 'below'."));
+        result.Failure.Should().BeEquivalentTo(
+            ApiFailure.Refused("direction", "direction must be 'above' or 'below'.") with { IsWrite = true });
     }
 
     [Theory]

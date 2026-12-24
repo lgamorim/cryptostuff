@@ -10,10 +10,12 @@ market data provider — and every project they planned exists and is built
 out. Their sections are kept as the historical plan of record — see git
 history (`git log --oneline`) for the commit that closed each milestone.
 Phases 9–12, fourteen milestones that add a web UI over the REST API, have
-begun: Milestones 9.0, the design sign-off, 9.1, the web host's skeleton, and
-9.2, the API client, are done. `CryptoStuff.Web` serves the page shell around
-an empty Today screen, with a status line that says whether the API is ready;
-its client covers every route the screens to come will call.
+begun: Milestones 9.0, the design sign-off, 9.1, the web host's skeleton,
+9.2, the API client, and 9.3, the shared presentation, are done.
+`CryptoStuff.Web` serves the page shell around an empty Today screen, with a
+status line that says whether the API is ready; its client covers every route
+the screens to come will call, and those screens share one way to write
+figures, times, failures, and tables.
 
 Between Phases 7 and 8 a polish pass hardened what existed, as single changes
 that are not milestones of this plan: an API key on every REST route but
@@ -580,7 +582,11 @@ proposed, `#5A665C`, measured 4.14:1 on the highlighter and was darkened.
   figure that is not a loss leaves the width of a closing parenthesis after
   it, so the digits line up. A final total sits under a single rule and
   over a double one. A missing figure is said in words: `unpriced`,
-  `no price`, `not reported`.
+  `no price`, `not reported`. An amount has two decimals or, below one, four
+  significant digits with no zero past the second decimal, so the mockups'
+  `0.00001300` is written `0.000013`. A time is written
+  `3 Dec 2026, 07:10 UTC`, with no leading zero in the day, which the mockups
+  write both ways.
 - **Shape carries meaning.** Content is left-aligned; ledger tables have
   square corners, and only what can be pressed is rounded, by 8 px. One
   ledger line is 44 px, which is also the smallest a control may be. Focus
@@ -1427,21 +1433,26 @@ reads, with the message shown when either setting is missing.
 ### Milestone 9.3 — `feature/web-formatting`
 
 Shared presentation. An `<amount>` tag helper writes a figure in the
-accounting style — grouped, to two decimals or, far below one, to enough
-significant digits to tell prices apart, a loss red and in parentheses, the
+accounting style — grouped, to two decimals or, below one, to four
+significant digits, which tell prices apart, a loss red and in parentheses, the
 currency code after it — the same whatever the server's culture. Quantities
 show their significant decimals and no trailing zeros, and timestamps show
 in UTC, labelled. Each error code, and each of the web project's own
-failures, has its sentence, and partial views give a problem panel and an
-empty state that invites the next action. The two-line row every table uses
+failures, has its sentence. The API's detail takes its place for `Conflict`,
+`RuleViolated`, and `Unsupported`, where only the API knows the reason; its
+other details are written for its clients and give no next step. A failure
+records whether the request was a write, so that its sentence says what became
+of the change. Partial views give a problem panel, which lists an invalid
+request's field errors, and an empty state that invites the next action. The two-line row every table uses
 on a phone lands here as a shared style with its `row` and `cell` roles;
 Milestone 10.1's price grid is its first user, and the first to put it under
-the layout check.
+the layout check. A row's third line, totals, a row's actions, and the
+54 rem variant come with the screens that need them.
 
 Tests cover zero, a loss, a large figure, many decimals, a price far below
 one, a server culture that groups differently, each error code's sentence,
-and a detail from the API shown in place of the fixed text when there is
-one.
+and a detail from the API shown in place of the fixed text for the codes that
+take it.
 
 **README:** how the web UI writes figures and times.
 

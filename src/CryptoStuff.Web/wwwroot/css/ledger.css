@@ -327,3 +327,202 @@ a:hover {
 .section > * + * {
   margin-block-start: 0.75rem;
 }
+
+/* A problem says what happened and what to do next. Its red bar never stands
+   alone: the words open with what it is. */
+.problem {
+  padding: 0.75rem 1rem;
+  border-inline-start: 4px solid var(--red);
+  max-inline-size: var(--measure);
+  overflow-wrap: anywhere;
+}
+
+.problem strong {
+  color: var(--red);
+}
+
+/* ---------- Amounts: accounting conventions over colour ---------- */
+
+.amount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount--loss {
+  color: var(--red);
+}
+
+.cur {
+  color: var(--pencil);
+  font-size: var(--size-small);
+}
+
+.amount--loss .cur {
+  color: inherit;
+}
+
+.absent {
+  color: var(--pencil);
+}
+
+/* ---------- Ledger tables ----------
+   On a phone a row takes two ruled lines, the second for its .l2 cells; the
+   table, row and cell roles are written out in the markup because these
+   display values would otherwise drop them. In a wide enough container it is
+   an ordinary table again. */
+
+.table-wrap {
+  container-type: inline-size;
+}
+
+.ledger {
+  display: block;
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  border-block-start: 1.5px solid var(--ink);
+}
+
+.ledger thead {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ledger tbody {
+  display: block;
+}
+
+.ledger tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1rem;
+  padding-block: 0.375rem;
+  border-block-end: 1px solid var(--ruling);
+}
+
+/* An empty item as wide as the row breaks it into its lines. */
+.ledger tr::before {
+  content: "";
+  flex: 0 0 100%;
+  order: 2;
+}
+
+.ledger th,
+.ledger td {
+  display: block;
+  order: 1;
+  padding: 0;
+  text-align: start;
+  font-weight: 400;
+  min-inline-size: 0;
+}
+
+/* An id can be longer than its share of the line. */
+.ledger tbody th {
+  overflow-wrap: anywhere;
+}
+
+.ledger .l2 {
+  order: 3;
+  font-size: var(--size-small);
+}
+
+.ledger .grow {
+  flex: 1 1 0;
+}
+
+/* A figure too long to leave the row's id this much takes the next line. */
+.ledger th.grow {
+  flex-basis: 8rem;
+}
+
+.ledger .num {
+  margin-inline-start: auto;
+}
+
+.ledger .lead {
+  font-weight: 600;
+}
+
+.ledger [data-label]::before {
+  content: attr(data-label) " ";
+  color: var(--pencil);
+  font-size: var(--size-caption);
+}
+
+/* The table proper, once its container can hold every column. */
+@container (min-width: 34rem) {
+  .ledger {
+    display: table;
+
+    & thead {
+      position: static;
+      display: table-header-group;
+      inline-size: auto;
+      block-size: auto;
+      clip-path: none;
+    }
+
+    & tbody {
+      display: table-row-group;
+    }
+
+    & tr {
+      display: table-row;
+    }
+
+    & tr::before {
+      content: none;
+    }
+
+    & th,
+    & td {
+      display: table-cell;
+      block-size: var(--line);
+      padding: 0.375rem 0.75rem;
+      font-size: var(--size-body);
+      vertical-align: baseline;
+    }
+
+    & th:first-child {
+      padding-inline-start: 0;
+    }
+
+    & th:last-child,
+    & td:last-child {
+      padding-inline-end: 0;
+    }
+
+    & thead th {
+      block-size: auto;
+      padding-block: 0.5rem;
+      border-block-end: 1.5px solid var(--ink);
+      color: var(--pencil);
+      font-size: var(--size-small);
+      font-weight: 500;
+      vertical-align: bottom;
+    }
+
+    & .num {
+      text-align: end;
+    }
+
+    & .l2 {
+      font-size: var(--size-body);
+    }
+
+    & [data-label]::before {
+      content: none;
+    }
+
+    /* The width of a loss's closing parenthesis, so a column's digits line up. */
+    & tbody td.num .amount:not(.amount--loss) .fig::after {
+      content: ")";
+      visibility: hidden;
+    }
+  }
+}

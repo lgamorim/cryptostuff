@@ -21,9 +21,9 @@ public sealed class ApiConnection(HttpClient httpClient)
         where TValue : class =>
         ExchangeAsync(
             request,
-            (response, body) => ApiAnswer.ReadValue<TValue>(body) is { } value
+            (response, body, fail) => ApiAnswer.ReadValue<TValue>(body) is { } value
                 ? ApiResult<TValue>.Success(value)
-                : ApiResult<TValue>.Failed(ApiAnswer.ReadUnreadableSuccess(response, body)),
+                : fail(ApiAnswer.ReadUnreadableSuccess(response, body)),
             ApiResult<TValue>.Failed,
             cancellationToken);
 
@@ -32,9 +32,9 @@ public sealed class ApiConnection(HttpClient httpClient)
         where TValue : class =>
         ExchangeAsync(
             request,
-            (response, body) => ApiAnswer.ReadValue<TValue>(body) is { } value && ApiAnswer.ReadStrongTag(response.Headers) is { } tag
+            (response, body, fail) => ApiAnswer.ReadValue<TValue>(body) is { } value && ApiAnswer.ReadStrongTag(response.Headers) is { } tag
                 ? ApiResult<Tagged<TValue>>.Success(new Tagged<TValue>(value, tag))
-                : ApiResult<Tagged<TValue>>.Failed(ApiAnswer.ReadUnreadableSuccess(response, body)),
+                : fail(ApiAnswer.ReadUnreadableSuccess(response, body)),
             ApiResult<Tagged<TValue>>.Failed,
             cancellationToken);
 
@@ -42,34 +42,38 @@ public sealed class ApiConnection(HttpClient httpClient)
     public Task<ApiResult> SendForNothingAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
         ExchangeAsync(
             request,
-            (response, _) => response.StatusCode == HttpStatusCode.NoContent ? ApiResult.Success() : ApiResult.Failed(ApiAnswer.Unexpected),
+            (response, _, fail) => response.StatusCode == HttpStatusCode.NoContent ? ApiResult.Success() : fail(ApiAnswer.Unexpected),
             ApiResult.Failed,
             cancellationToken);
 
     private async Task<TResult> ExchangeAsync<TResult>(
         HttpRequestMessage request,
-        Func<HttpResponseMessage, byte[], TResult> readSuccess,
-        Func<ApiFailure, TResult> fail,
+        Func<HttpResponseMessage, byte[], Func<ApiFailure, TResult>, TResult> readSuccess,
+        Func<ApiFailure, TResult> toResult,
         CancellationToken cancellationToken)
     {
+        // The API reads with GET alone.
+        var isWrite = request.Method != HttpMethod.Get;
+        TResult Fail(ApiFailure failure) => toResult(failure with { IsWrite = isWrite });
+
         try
         {
             using (request)
             {
                 using var response = await httpClient.SendAsync(request, cancellationToken);
                 var body = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-                return response.IsSuccessStatusCode ? readSuccess(response, body) : fail(ApiAnswer.ReadFailure(response, body));
+                return response.IsSuccessStatusCode ? readSuccess(response, body, Fail) : Fail(ApiAnswer.ReadFailure(response, body));
             }
         }
         catch (HttpRequestException)
         {
-            return fail(Unreachable);
+            return Fail(Unreachable);
         }
 
         // Cancelled, but not by the caller: the client's own time limit passed.
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return fail(Unreachable);
+            return Fail(Unreachable);
         }
     }
 }

@@ -259,6 +259,35 @@ public class ApiConnectionTests
         result.Failure.Should().BeEquivalentTo(Unreachable);
     }
 
+    // Each way to fail, through each way to send: the API's word, an answer
+    // that is not its own, a success nothing can be read from, and no answer.
+    [Theory]
+    [InlineData("GET", false)]
+    [InlineData("POST", true)]
+    [InlineData("PUT", true)]
+    [InlineData("DELETE", true)]
+    public async Task Should_SayWhetherTheRequestWasAWrite_When_ItFails(string method, bool isWrite)
+    {
+        var apis = new[]
+        {
+            FakeApi.AnsweringProblem(HttpStatusCode.ServiceUnavailable, """{"detail":"Busy."}"""),
+            FakeApi.Answering(HttpStatusCode.InternalServerError),
+            FakeApi.Answering(HttpStatusCode.OK),
+            FakeApi.Failing(new HttpRequestException("Connection refused.")),
+            FakeApi.Failing(new TaskCanceledException("Timed out.", new TimeoutException())),
+        };
+        var failures = new List<ApiFailure?>();
+
+        foreach (var api in apis)
+        {
+            failures.Add((await SendAsync(api, method)).Failure);
+            failures.Add((await SendForTaggedAsync(api, method)).Failure);
+            failures.Add((await SendForNothingAsync(api, method)).Failure);
+        }
+
+        failures.Should().HaveCount(15).And.OnlyContain(failure => failure != null && failure.IsWrite == isWrite);
+    }
+
     [Fact]
     public async Task Should_ThrowOperationCanceledException_When_TheCallerCancels()
     {
@@ -272,23 +301,23 @@ public class ApiConnectionTests
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
-    private static async Task<ApiResult<WatchlistView>> SendAsync(FakeApi api)
+    private static async Task<ApiResult<WatchlistView>> SendAsync(FakeApi api, string method = "GET")
     {
         using var httpClient = api.CreateClient();
-        return await new ApiConnection(httpClient).SendAsync<WatchlistView>(NewRequest(), TestContext.Current.CancellationToken);
+        return await new ApiConnection(httpClient).SendAsync<WatchlistView>(NewRequest(method), TestContext.Current.CancellationToken);
     }
 
-    private static async Task<ApiResult<Tagged<WatchlistView>>> SendForTaggedAsync(FakeApi api)
+    private static async Task<ApiResult<Tagged<WatchlistView>>> SendForTaggedAsync(FakeApi api, string method = "GET")
     {
         using var httpClient = api.CreateClient();
-        return await new ApiConnection(httpClient).SendForTaggedAsync<WatchlistView>(NewRequest(), TestContext.Current.CancellationToken);
+        return await new ApiConnection(httpClient).SendForTaggedAsync<WatchlistView>(NewRequest(method), TestContext.Current.CancellationToken);
     }
 
-    private static async Task<ApiResult> SendForNothingAsync(FakeApi api)
+    private static async Task<ApiResult> SendForNothingAsync(FakeApi api, string method = "GET")
     {
         using var httpClient = api.CreateClient();
-        return await new ApiConnection(httpClient).SendForNothingAsync(NewRequest(), TestContext.Current.CancellationToken);
+        return await new ApiConnection(httpClient).SendForNothingAsync(NewRequest(method), TestContext.Current.CancellationToken);
     }
 
-    private static HttpRequestMessage NewRequest() => new(HttpMethod.Get, "watchlists/1");
+    private static HttpRequestMessage NewRequest(string method = "GET") => new(new HttpMethod(method), "watchlists/1");
 }

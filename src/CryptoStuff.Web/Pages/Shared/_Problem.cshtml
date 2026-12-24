@@ -1,0 +1,13 @@
+@model ProblemPanel
+<div class="problem" role="alert">
+  <p><strong>@Model.Opening</strong> @FailureSentences.For(Model.Failure)</p>
+  @if (Model.Failure.FieldErrors.Count > 0)
+  {
+    <ul>
+      @foreach (var message in Model.Failure.FieldErrors.Values.SelectMany(messages => messages))
+      {
+        <li>@message</li>
+      }
+    </ul>
+  }
+</div>

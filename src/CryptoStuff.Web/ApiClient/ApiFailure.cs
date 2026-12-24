@@ -18,6 +18,12 @@ public sealed record ApiFailure
     /// <summary>How long the API asks to wait before the request is sent again; null when it does not say.</summary>
     public TimeSpan? RetryAfter { get; init; }
 
+    /// <summary>
+    /// Whether the request was a write, so that a page can say what became of
+    /// the change; false for a request that never left.
+    /// </summary>
+    public bool IsWrite { get; init; }
+
     /// <summary>The failure of a request that never left, for the reason the API would have given for <paramref name="field"/>.</summary>
     public static ApiFailure Refused(string field, string message) =>
         new()
